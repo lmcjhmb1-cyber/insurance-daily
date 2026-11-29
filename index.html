@@ -15,14 +15,14 @@
 <meta property="og:url" content="https://insurance-daily.pages.dev/">
 <meta property="og:title" content="인슈">
 <meta property="og:description" content="어제의 보험 뉴스를 오늘 아침, 이야기로 읽어요. 예측하고, 숫자로 감 잡고, 인과로 이해하고, 퀴즈로 복습해요.">
-<meta property="og:image" content="https://insurance-daily.pages.dev/og.png?v=202611291342">
+<meta property="og:image" content="https://insurance-daily.pages.dev/og.png?v=202611291400">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="인슈: 예측, 숫자, 인과, 네컷만화, 퀴즈">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="인슈">
 <meta name="twitter:description" content="어제의 보험 뉴스를 오늘 아침, 이야기로 읽어요.">
-<meta name="twitter:image" content="https://insurance-daily.pages.dev/og.png?v=202611291342">
+<meta name="twitter:image" content="https://insurance-daily.pages.dev/og.png?v=202611291400">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css">
 <style>
@@ -1242,6 +1242,30 @@ button.ok-m{border-color:var(--accent)!important;background:var(--accent-bg)!imp
 .statline .chip{margin-left:auto}
 .pill{display:inline-flex;align-items:center;min-height:38px;padding:0 16px;border:1.5px solid var(--accent);border-radius:2px;color:var(--accent-ink);font-size:14px;font-weight:700;text-decoration:none}
 .link{padding:10px 14px;border:1px solid var(--line);font-size:14.5px}
+.th-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.th-sub{margin:32px 0 14px}.th-sub h2{margin:0 0 4px;font-size:18px}
+a.th-card{display:flex;flex-direction:column;gap:16px;text-decoration:none;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:2px;padding:20px 22px;min-width:0}
+a.th-card:hover{border-color:var(--accent)}
+.th-top{display:flex;justify-content:space-between;align-items:flex-start;gap:16px}
+.th-top>div:first-child{min-width:0}
+.th-top h3{margin:0 0 3px;font-family:var(--f-disp);font-size:19px;line-height:1.3;overflow-wrap:anywhere}
+.th-meta{font-size:12.5px;color:var(--ink-3)}
+.th-act{display:flex;flex-direction:column;align-items:flex-end;gap:3px;flex:none}
+.th-act small{font-size:10.5px;color:var(--ink-3)}
+.th-bars{display:flex;align-items:flex-end;gap:3px;height:26px}
+.th-bars i{display:block;width:9px;background:var(--accent)}
+.th-bars i.z{height:2px;background:var(--line)}
+.th-tl{list-style:none;margin:0;padding:0;position:relative;display:flex;flex-direction:column;gap:10px}
+.th-tl::before{content:"";position:absolute;left:4px;top:6px;bottom:6px;width:2px;background:var(--line)}
+.th-tl li{position:relative;display:grid;grid-template-columns:64px minmax(0,1fr);gap:8px;padding-left:22px;font-size:14px;line-height:1.45}
+.th-tl li::before{content:"";position:absolute;left:0;top:4px;width:10px;height:10px;box-sizing:border-box;border-radius:50%;background:var(--card);border:2px solid var(--line)}
+.th-tl li.now::before{background:var(--accent);border-color:var(--accent)}
+.th-tl time{color:var(--ink-3);font-size:12.5px;padding-top:1px}
+.th-tl span{color:var(--ink-2);display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden}
+.th-tl li.now span{color:var(--ink);font-weight:600}
+.th-foot{display:flex;justify-content:space-between;gap:8px;font-size:12.5px;color:var(--ink-3);border-top:1px solid var(--line);padding-top:12px}
+.th-foot b{color:var(--accent-ink);font-weight:800}
+@media (max-width:640px){.th-grid{grid-template-columns:1fr}.th-tl li{grid-template-columns:56px minmax(0,1fr)}.th-tl li.now span{-webkit-line-clamp:2}}
 @media (max-width:760px){.cards{grid-template-columns:1fr}.card{padding:16px}.statline .chip{margin-left:0}}
 .vmore a em{font-style:normal}
 .qz{display:flex;flex-direction:column;gap:10px}
@@ -1339,14 +1363,14 @@ button.ok-m{border-color:var(--accent)!important;background:var(--accent-bg)!imp
   </div>
 </div>
 <nav class="side" id="side" aria-label="아래 메뉴"></nav>
-<script src="data/index.js?v=202611291342"></script>
-<script src="frames.js?v=202611291342"></script>
-<script src="basics.js?v=202611291342"></script>
-<script src="news.js?v=202611291342"></script>
-<script src="companies.js?v=202611291342"></script>
-<script src="weekly.js?v=202611291342"></script>
-<script src="comic.js?v=202611291342"></script>
-<script src="app.js?v=202611291342"></script>
-<script type="module" src="sync.js?v=202611291342"></script>
+<script src="data/index.js?v=202611291400"></script>
+<script src="frames.js?v=202611291400"></script>
+<script src="basics.js?v=202611291400"></script>
+<script src="news.js?v=202611291400"></script>
+<script src="companies.js?v=202611291400"></script>
+<script src="weekly.js?v=202611291400"></script>
+<script src="comic.js?v=202611291400"></script>
+<script src="app.js?v=202611291400"></script>
+<script type="module" src="sync.js?v=202611291400"></script>
 </body>
 </html>

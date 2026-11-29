@@ -918,9 +918,24 @@ function showLesson(t){
 }
 
 /* 이어보기 */
+function thCard(t,mx,today){
+  const n=t.issues.length,yr=today.slice(0,4);
+  const md=d=>d.slice(0,4)===yr?shortDate(d):fmtDate(d),tlD=d=>{const [y,m,dd]=d.split("-");return y===yr?shortDate(d):`${y}.${+m}.${+dd}`};
+  const wk=t.WK;
+  const bars=wk.map(c=>c?`<i style="height:${4+Math.round(c/mx*22)}px"></i>`:`<i class="z"></i>`).join("");
+  const rec=t.issues.slice(-3).reverse();
+  return `<a class="th-card" href="#t-${esc(t.id)}"><div class="th-top"><div><h3>${esc(t.name)}</h3><div class="th-meta">이슈 ${n}개 · ${md(t.issues[0].date)}부터</div></div><div class="th-act"><div class="th-bars" role="img" aria-label="최근 8주 주별 이슈 수: ${wk.join(", ")}">${bars}</div><small>최근 8주</small></div></div><ol class="th-tl">${rec.map((it,k)=>`<li${k?"":' class="now"'}><time>${tlD(it.date)}</time><span>${esc(it.title)}</span></li>`).join("")}</ol><div class="th-foot"><span>${n>3?`이전 이슈 ${n-3}개 더`:""}</span><b>흐름 전체 보기 →</b></div></a>`;
+}
 function showThreads(){
   $("#head").innerHTML=brand()+`<h1>이슈 이어보기</h1><p class="meta" style="margin:0">계속 이어지는 사건을 묶었어요. 개별 뉴스가 아니라 흐름으로 보면 다음 소식이 어떻게 나올지 감이 와요.</p>`;
-  $("#main").innerHTML=THREADS.length?`<div class="cards">${THREADS.map(t=>{const last=t.issues[t.issues.length-1];return `<a class="fcard" href="#t-${esc(t.id)}"><div class="top"><b>${esc(t.name)}</b><span class="small">이슈 ${t.issues.length}개</span></div><p class="small" style="margin:0">최근: ${shortDate(last.date)} · ${esc(last.title)}</p></a>`}).join("")}</div>`:`<p class="empty">아직 묶인 흐름이 없어요.</p>`;
+  if(!THREADS.length){$("#main").innerHTML=`<p class="empty">아직 묶인 흐름이 없어요.</p>`;return}
+  const today=ymd(Date.now()),t0=new Date(today+"T00:00:00").getTime(),day=864e5;
+  const days=d=>Math.round((t0-new Date(d+"T00:00:00").getTime())/day);
+  let mx=1;
+  const ts=THREADS.map(t=>{const WK=Array(8).fill(0);t.issues.forEach(it=>{const g=days(it.date);if(g>=0&&g<56)WK[7-Math.floor(g/7)]++});mx=Math.max(mx,...WK);return {...t,WK}});
+  const on=ts.filter(t=>days(t.issues[t.issues.length-1].date)<=14),off=ts.filter(t=>!on.includes(t));
+  const grid=l=>`<div class="th-grid">${l.map(t=>thCard(t,mx,today)).join("")}</div>`;
+  $("#main").innerHTML=(on.length?grid(on):"")+(off.length?`<div class="th-sub"><h2>한동안 조용한 흐름 <span class="small">${off.length}개</span></h2><p class="small" style="margin:0">2주 넘게 새 소식이 없는 흐름이에요.</p></div>${grid(off)}`:"");
 }
 function showThread(id){
   const t=THREADS.find(x=>x.id===id);if(!t)return showThreads();
