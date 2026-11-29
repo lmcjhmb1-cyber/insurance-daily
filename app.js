@@ -920,14 +920,14 @@ function showLesson(t){
 /* 이어보기 */
 function thCard(t,mx,today){
   const n=t.issues.length,yr=today.slice(0,4);
-  const md=d=>d.slice(0,4)===yr?shortDate(d):fmtDate(d),tlD=d=>{const [y,m,dd]=d.split("-");return y===yr?shortDate(d):`${y}.${+m}.${+dd}`};
+  const tlD=d=>{const [y,m,dd]=d.split("-");return y===yr?shortDate(d):`${y}.${+m}.${+dd}`};
   const wk=t.WK;
   const bars=wk.map(c=>c?`<i style="height:${4+Math.round(c/mx*22)}px"></i>`:`<i class="z"></i>`).join("");
   const rec=t.issues.slice(-3).reverse();
-  return `<a class="th-card" href="#t-${esc(t.id)}"><div class="th-top"><div><h3>${esc(t.name)}</h3><div class="th-meta">이슈 ${n}개 · ${md(t.issues[0].date)}부터</div></div><div class="th-act"><div class="th-bars" role="img" aria-label="최근 8주 주별 이슈 수: ${wk.join(", ")}">${bars}</div><small>최근 8주</small></div></div><ol class="th-tl">${rec.map((it,k)=>`<li${k?"":' class="now"'}><time>${tlD(it.date)}</time><span>${esc(it.title)}</span></li>`).join("")}</ol><div class="th-foot"><span>${n>3?`이전 이슈 ${n-3}개 더`:""}</span><b>흐름 전체 보기 →</b></div></a>`;
+  return `<a class="th-card" href="#t-${esc(t.id)}"><div class="th-top"><h3>${esc(t.name)}</h3><div class="th-act"><div class="th-bars" role="img" aria-label="최근 8주 주별 이슈 수: ${wk.join(", ")}">${bars}</div></div></div><ol class="th-tl">${rec.map((it,k)=>`<li${k?"":' class="now"'}><time>${tlD(it.date)}</time><span>${esc(it.title)}</span></li>`).join("")}</ol><div class="th-foot"><span>${n>3?`${n-3}개 더`:""}</span><b>흐름 전체 보기 →</b></div></a>`;
 }
 function showThreads(){
-  $("#head").innerHTML=brand()+`<h1>이슈 이어보기</h1><p class="meta" style="margin:0">계속 이어지는 사건을 묶었어요. 개별 뉴스가 아니라 흐름으로 보면 다음 소식이 어떻게 나올지 감이 와요.</p>`;
+  $("#head").innerHTML=brand()+`<h1>이슈 이어보기</h1>`;
   if(!THREADS.length){$("#main").innerHTML=`<p class="empty">아직 묶인 흐름이 없어요.</p>`;return}
   const today=ymd(Date.now()),t0=new Date(today+"T00:00:00").getTime(),day=864e5;
   const days=d=>Math.round((t0-new Date(d+"T00:00:00").getTime())/day);
