@@ -953,16 +953,14 @@ function wkData(w){
   return {wi,quiz};
 }
 function wkScroll(id){const t=document.getElementById(id);if(t)t.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"})}
+/* 주 이름: 그 주 목요일이 속한 달로 "11월 셋째주"처럼 불러요 */
+function wkName(w){const t=new Date(w.start+"T00:00:00");t.setDate(t.getDate()+3);return `${t.getMonth()+1}월 ${["첫째","둘째","셋째","넷째","다섯째"][Math.ceil(t.getDate()/7)-1]}주`}
 function showWeeklyList(){
   $("#head").innerHTML=brand()+`<h1>주간 큰 그림</h1>`;
   if(!WEEKLY.length){$("#main").innerHTML=`<section class="step"><p style="margin:0">첫 주간 큰 그림은 ${shortDate(nextSunday())} 일요일 아침에 올라와요.</p><p class="small" style="margin:0">한 주 동안 올라온 이슈들이 서로 어떻게 이어지는지 정리하고, 그 주 이슈에서 뽑은 퀴즈 10문제로 마무리해요.</p></section>`;return}
-  const w=WEEKLY[0],{wi}=wkData(w),st=load("wk-"+w.id);
-  const recent=Date.now()<=new Date(w.end+"T00:00:00").getTime()+7*DAY;
-  const names=(w.flows||[]).map(f=>THREADS.find(x=>x.id===f.thread)).filter(Boolean).map(t=>t.name);
-  const chips=names.slice(0,5).map(n=>`<span>${esc(n)}</span>`).join("")+(names.length>5?`<span class="more">+${names.length-5}</span>`:"");
-  const hero=`<section class="wk-hero"><div class="wk-per">${recent?"이번 주":"최근"} · ${shortDate(w.start)} ~ ${shortDate(w.end)}</div><h2>${esc(w.title)}</h2>${w.takeaway?`<p class="wk-tk">${esc(w.takeaway)}</p>`:""}${chips?`<div class="wk-chips">${chips}</div>`:""}
-    <div class="wk-btns"><a class="wk-btn pri" href="#w-${esc(w.id)}">큰 그림 읽기 →</a><button type="button" class="wk-btn" data-wkq="${esc(w.id)}">${st.done?"퀴즈 다시 보기":"주간 퀴즈 풀기"}</button>${st.done?'<span class="ok small">퀴즈 완료</span>':""}<span class="wk-cnt">이슈 ${wi.length}개</span></div></section>`;
-  const rest=WEEKLY.slice(1).map(v=>{const s=load("wk-"+v.id);return `<a class="wk-row" href="#w-${esc(v.id)}"><span class="wk-p">${shortDate(v.start)} ~ ${shortDate(v.end)}</span><span><span class="wk-t">${esc(v.title)}</span>${v.takeaway?`<span class="wk-s">${esc(v.takeaway)}</span>`:""}</span><span class="wk-st">${s.done?'<span class="ok">퀴즈 완료</span>':""}</span></a>`}).join("");
+  const w=WEEKLY[0],st=load("wk-"+w.id);
+  const hero=`<section class="wk-hero"><div class="wk-per">${wkName(w)} (${shortDate(w.start)}~${shortDate(w.end)})</div><h2>${esc(w.title)}</h2>${w.takeaway?`<p class="wk-tk">${esc(w.takeaway)}</p>`:""}    <div class="wk-btns"><a class="wk-btn pri" href="#w-${esc(w.id)}">큰 그림 읽기 →</a><button type="button" class="wk-btn" data-wkq="${esc(w.id)}">${st.done?"퀴즈 다시 보기":"주간 퀴즈 풀기"}</button>${st.done?'<span class="ok small">퀴즈 완료</span>':""}</div></section>`;
+  const rest=WEEKLY.slice(1).map(v=>{const s=load("wk-"+v.id);return `<a class="wk-row" href="#w-${esc(v.id)}"><span class="wk-p">${wkName(v)}</span><span><span class="wk-t">${esc(v.title)}</span>${v.takeaway?`<span class="wk-s">${esc(v.takeaway.replace(/\*\*/g,""))}</span>`:""}</span><span class="wk-st">${s.done?'<span class="ok">퀴즈 완료</span>':""}</span></a>`}).join("");
   $("#main").innerHTML=hero+(rest?`<div class="wk-list">${rest}</div>`:"");
   const qb=document.querySelector("[data-wkq]");if(qb)qb.onclick=()=>{wkJump="quiz";location.hash="#w-"+qb.dataset.wkq};
 }
