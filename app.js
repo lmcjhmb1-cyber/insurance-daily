@@ -98,7 +98,7 @@ function renderShell(){
   const h=decodeURIComponent(location.hash.slice(1));
   const pg=document.querySelector(".page");
   pg.classList.toggle("read",/^(i-|g-|l-|t-|w-|b-|c-|cr-|review$|interview$|mock$)/.test(h));
-  pg.classList.toggle("wide",/^i-/.test(h));
+  pg.classList.toggle("wide",/^(i-|w-)/.test(h));
 }
 function meLabel(){return ""}
 function brand(){return ""}
@@ -964,30 +964,32 @@ function showWeeklyList(){
   $("#main").innerHTML=hero+(rest?`<div class="wk-list">${rest}</div>`:"");
   const qb=document.querySelector("[data-wkq]");if(qb)qb.onclick=()=>{wkJump="quiz";location.hash="#w-"+qb.dataset.wkq};
 }
+function wkTagSum(l){
+  const m=new Map();l.forEach(it=>{const t=String(it.tag||"").split(" · ")[0].trim();if(!t)return;m.set(t,(m.get(t)||0)+1)});
+  const a=[...m.entries()].map(([n,c],i)=>({n,c,i})).sort((x,y)=>y.c-x.c||x.i-y.i);
+  const top=a.slice(0,3).map(x=>`${esc(x.n)}${x.c>1?` <b>${x.c}</b>`:""}`).join('<i class="wk-dot"> · </i>');
+  return top+(a.length>3?` <span class="wk-more">외 ${a.length-3}</span>`:"");
+}
 function showWeek(id){
   const w=WEEKLY.find(x=>x.id===id);if(!w)return showWeeklyList();
   const {wi,quiz}=wkData(w);
   const st=load("wk-"+w.id);st.qa=st.qa||{};
-  $("#head").innerHTML=brand()+back("#weekly","주간 큰 그림")+`<div class="wk-per" style="font-size:13px;font-weight:700;color:var(--accent-ink);margin-top:6px">${shortDate(w.start)} ~ ${shortDate(w.end)}</div><h1>${esc(w.title)}</h1>`;
-  const toc=[];let h="";
-  if(w.takeaway){toc.push(["wk-s-take","한 줄 정리"]);h+=`<div class="wk-take" id="wk-s-take"><small>한 줄 정리</small>${esc(w.takeaway)}</div>`}
-  if(w.big&&w.big.length){toc.push(["wk-s-big","이번 주 큰 그림"]);h+=`<h2 class="wk-h" id="wk-s-big" style="margin-top:0">이번 주 큰 그림</h2>${w.big.map(p=>`<p class="wk-p15">${esc(p)}</p>`).join("")}`}
+  $("#head").innerHTML=brand()+back("#weekly","주간 큰 그림")+`<div class="wk-cv"><div class="wk-per">${wkName(w)} (${shortDate(w.start)}~${shortDate(w.end)})</div><h1>${esc(w.title)}</h1>${w.takeaway?`<p class="wk-lead">${esc(w.takeaway)}</p>`:""}<div class="wk-btns">${quiz.length?`<button type="button" class="wk-btn pri" id="wkQBtn"></button>`:""}${wi.length?`<button type="button" class="wk-btn" id="wkIBtn">이번 주 이슈 ${wi.length}개 보기</button>`:""}</div></div>`;
+  let h="";
+  if(w.big&&w.big.length)h+=`<h2 class="wk-h" style="margin-top:0">이번 주 큰 그림</h2>${w.big.map(p=>`<p class="wk-p15">${esc(p)}</p>`).join("")}`;
   const cnt={};wi.forEach(i=>{const k=i.thread&&i.thread.id;if(k)cnt[k]=(cnt[k]||0)+1});
-  if(w.flows&&w.flows.length){toc.push(["wk-s-flow","이어지는 흐름"]);h+=`<h2 class="wk-h" id="wk-s-flow">이어지는 흐름 <span>${w.flows.length}</span></h2><div class="wk-flows">${w.flows.map(f=>{const t=THREADS.find(x=>x.id===f.thread);return t?`<a class="wk-flow" href="#t-${esc(t.id)}"><b>${esc(t.name)}</b><span>${esc(f.note)}</span><em>그 주 이슈 ${cnt[t.id]||0}개 →</em></a>`:`<div class="wk-flow"><b>${esc(f.note)}</b></div>`}).join("")}</div>`}
-  if(wi.length){toc.push(["wk-s-iss","이번 주 이슈"]);
-    const groups=[],seen=new Set();
-    (w.flows||[]).forEach(f=>{if(seen.has(f.thread))return;const t=THREADS.find(x=>x.id===f.thread);const l=wi.filter(i=>i.thread&&i.thread.id===f.thread);if(t&&l.length){seen.add(f.thread);groups.push({n:t.name,l})}});
-    const others={};wi.forEach(i=>{const k=i.thread&&i.thread.id;if(k&&!seen.has(k))(others[k]=others[k]||{n:i.thread.name,l:[]}).l.push(i)});
-    Object.values(others).sort((a,b)=>b.l.length-a.l.length).forEach(g=>groups.push(g));
-    const none=wi.filter(i=>!(i.thread&&i.thread.id));if(none.length)groups.push({n:"그 밖의 이슈",l:none});
-    h+=`<h2 class="wk-h" id="wk-s-iss">이번 주 이슈 <span>${wi.length}</span></h2>${groups.map((g,gi)=>`<details class="wk-grp"${gi===0?" open":""}><summary><b>${esc(g.n)}</b><span>${g.l.length}개</span></summary><ul>${g.l.map(it=>`<li><time>${shortDate(it.date)}</time><span><a href="#i-${esc(it.id)}">${esc(it.title)}</a>${status(it)==="done"?'<span class="ok">완료</span>':""}</span></li>`).join("")}</ul></details>`).join("")}`}
-  if(w.next){toc.push(["wk-s-next","다음 주에 지켜볼 것"]);h+=`<div class="wk-next" id="wk-s-next"><small>다음 주에 지켜볼 것</small>${esc(w.next)}</div>`}
-  if(quiz.length){toc.push(["wk-s-quiz","주간 퀴즈"]);h+=`<section class="step" id="wk-s-quiz" style="margin-top:34px;scroll-margin-top:16px"><div class="sh"><h2>주간 퀴즈</h2><span class="small" id="wkScore"></span></div>${quiz.map((q,i)=>`<div><p class="q" style="font-size:16px"><span class="small">${shortDate(q.it.date)} · </span>${esc(q.q)}</p><div class="row" data-w="${i}">${q.o.map((o,j)=>`<button data-j="${j}">${esc(o)}</button>`).join("")}</div><div id="wO${i}"></div></div>`).join("")}</section>`}
-  const side=`<aside class="wk-side">${quiz.length?`<div class="wk-qbox"><b>주간 퀴즈</b><p>이번 주 이슈에서 뽑은 ${quiz.length}문제</p><p class="wk-prog" id="wkProg"></p><button type="button" id="wkQBtn"></button></div>`:""}<nav class="wk-toc" aria-label="이 페이지"><b>이 페이지</b>${toc.map(t=>`<button type="button" data-go="${t[0]}">${t[1]}</button>`).join("")}</nav></aside>`;
-  $("#main").innerHTML=`<div class="wk-wrap"><div>${h}</div>${side}</div>`;
-  document.querySelectorAll(".wk-toc [data-go]").forEach(b=>b.onclick=()=>wkScroll(b.dataset.go));
+  if(w.flows&&w.flows.length)h+=`<h2 class="wk-h">이어지는 흐름</h2><ol class="wk-fl">${w.flows.map((f,i)=>{const t=THREADS.find(x=>x.id===f.thread);const inner=`<span class="n">${i+1}</span><b>${esc(t?t.name:f.note)}</b>${t?`<span class="fn">${esc(f.note)}</span><span class="c">${cnt[t.id]||0}개</span>`:""}`;return `<li>${t?`<a href="#t-${esc(t.id)}">${inner}</a>`:`<div class="wk-fa">${inner}</div>`}</li>`}).join("")}</ol>`;
+  if(wi.length){
+    const days=[];wi.forEach(it=>{let d=days.find(x=>x.date===it.date);if(!d)days.push(d={date:it.date,l:[]});d.l.push(it)});
+    days.sort((a,b)=>a.date<b.date?-1:1);
+    h+=`<h2 class="wk-h" id="wk-s-iss">이번 주 이슈 <span>${wi.length}개</span></h2><div class="wk-days">${days.map((d,di)=>`<details${di===0?" open":""}><summary><b>${shortDate(d.date)}</b><span class="wd">${["일","월","화","수","목","금","토"][new Date(d.date+"T00:00:00").getDay()]}요일</span><span class="ts">${wkTagSum(d.l)}</span><span class="c">${d.l.length}개</span></summary><ul>${d.l.map(it=>`<li><a href="#i-${esc(it.id)}">${esc(it.title)}</a>${status(it)==="done"?'<span class="ok">완료</span>':""}</li>`).join("")}</ul></details>`).join("")}</div>`;
+  }
+  if(w.next)h+=`<h2 class="wk-h">다음 주에 지켜볼 것</h2><p class="wk-p15">${esc(w.next)}</p>`;
+  if(quiz.length)h+=`<section class="step" id="wk-s-quiz" style="margin-top:40px;scroll-margin-top:16px"><div class="sh"><h2>주간 퀴즈</h2><span class="small" id="wkScore"></span></div>${quiz.map((q,i)=>`<div><p class="q" style="font-size:16px"><span class="small">${shortDate(q.it.date)} · </span>${esc(q.q)}</p><div class="row" data-w="${i}">${q.o.map((o,j)=>`<button data-j="${j}">${esc(o)}</button>`).join("")}</div><div id="wO${i}"></div></div>`).join("")}</section>`;
+  $("#main").innerHTML=`<div class="wk-body">${h}</div>`;
   const qbtn=$("#wkQBtn");if(qbtn)qbtn.onclick=()=>wkScroll("wk-s-quiz");
-  const score=()=>{const n=Object.keys(st.qa).length,ok=quiz.filter((q,i)=>st.qa[i]===q.a).length;$("#wkScore").textContent=n?`${quiz.length}문제 중 ${ok}개 정답`:"";$("#wkProg").textContent=`${quiz.length}문제 중 ${n}개 풀었어요`;qbtn.textContent=st.done?"결과 보기 →":"퀴즈 풀기 →"};
+  const ibtn=$("#wkIBtn");if(ibtn)ibtn.onclick=()=>wkScroll("wk-s-iss");
+  const score=()=>{const n=Object.keys(st.qa).length,ok=quiz.filter((q,i)=>st.qa[i]===q.a).length;$("#wkScore").textContent=n?`${quiz.length}문제 중 ${ok}개 정답`:"";qbtn.textContent=st.done?"퀴즈 결과 보기 →":"주간 퀴즈 풀기 →"};
   const show=(i,j,row)=>{const q=quiz[i];row.querySelectorAll("button").forEach(x=>x.classList.toggle("picked",+x.dataset.j===j));$("#wO"+i).innerHTML=`<div class="reveal"><span class="${j===q.a?"ok":"no"}">${j===q.a?"정답이에요. ":"아쉬워요. 정답은 "+esc(q.o[q.a])+". "}</span>${esc(q.e)}</div>`};
   document.querySelectorAll("[data-w]").forEach(row=>{const i=+row.dataset.w;if(st.qa[i]!=null)show(i,st.qa[i],row);
     row.onclick=e=>{const b=e.target.closest("button");if(!b)return;const j=+b.dataset.j;st.qa[i]=j;if(Object.keys(st.qa).length>=quiz.length)st.done=true;save("wk-"+w.id,st);show(i,j,row);score()}});
