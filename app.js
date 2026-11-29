@@ -77,7 +77,7 @@ function nextReview(){let best=null;for(const it of issues){const s=load(it.id);
 
 /* 길찾기 */
 const SECS=[
-  {k:"issue",label:"이슈",icon:'<path d="M4 5h12v14H6a2 2 0 0 1-2-2z"/><path d="M16 9h4v8a2 2 0 0 1-2 2"/><path d="M8 9h4M8 13h4"/>',tabs:[["","오늘 이슈"],["threads","이어보기"],["weekly","주간 큰 그림"],["search","찾기"]]},
+  {k:"issue",label:"이슈",icon:'<path d="M4 5h12v14H6a2 2 0 0 1-2-2z"/><path d="M16 9h4v8a2 2 0 0 1-2 2"/><path d="M8 9h4M8 13h4"/>',tabs:[["","오늘 이슈"],["threads","이어보기"],["weekly","주간 큰 그림"]]},
   {k:"basics",label:"기초",icon:'<path d="M12 3 3 8l9 5 9-5z"/><path d="m3 13 9 5 9-5"/>',tabs:[["basics","기초 다지기"]]},
   {k:"review",label:"복습",icon:'<path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/>',tabs:[["review","오늘의 복습"]]},
   {k:"study",label:"사전",icon:'<path d="M4 4h6a3 3 0 0 1 3 3v13a2 2 0 0 0-2-2H4z"/><path d="M20 4h-6a3 3 0 0 0-3 3v13a2 2 0 0 1 2-2h7z"/>',tabs:[["terms","용어 사전"]]},
@@ -157,7 +157,7 @@ function dispatch(h){
   if(h==="companies")return showCompanies();
   if(h.startsWith("cr-"))return showLatest(h.slice(3));
   if(h.startsWith("c-"))return showCompany(h.slice(2));
-  if(h==="search")return showSearch();
+  if(h==="search"){history.replaceState(null,"","#");showList(dates[0]);openSearch();return}
   if(h==="league")return showLeague();
   if(h.startsWith("i-")){
     const {it,mode}=issueOfHash(h);
@@ -1205,22 +1205,79 @@ function showLatest(name){
   const mk=document.querySelector('.next a[href="#mock"]');if(mk)mk.onclick=()=>{MK=null;MKSET.co=name};
 }
 
-/* 찾기 */
-const SQ={q:"",tag:"",job:""};
-function showSearch(){
-  $("#head").innerHTML=brand()+`<h1>지난 이슈 찾기</h1>`;
-  const tags=[...new Set(issues.map(i=>i.tag).filter(Boolean))];
-  $("#main").innerHTML=`<input type="search" id="sq" placeholder="제목, 핵심, 용어로 찾기" aria-label="이슈 찾기" value="${esc(SQ.q)}">
-    <div class="chips" role="group" aria-label="분야"><span class="small">분야</span>${["",...FIELD_LIST()].map(t=>`<button data-st="${esc(t)}" class="${t===SQ.tag?"on":""}">${t||"전체"}</button>`).join("")}</div>
-    <p class="small" id="scount" style="margin:0"></p><div id="sres" class="cards"></div>`;
-  const render=()=>{const q=SQ.q.trim();
-    const list=issues.filter(it=>(!SQ.tag||fieldsOf(it).includes(SQ.tag))&&(!q||[it.title,it.tag,it.summary,it.p0,...(it.tn||[])].join(" ").replace(/\*\*/g,"").includes(q)));
-    $("#scount").textContent=`${list.length}개 이슈`;
-    $("#sres").innerHTML=list.length?list.map(it=>`<div class="card"><div class="top"><span class="tag">${esc(it.tag||"")}</span><span class="stat">${shortDate(it.date)}${status(it)==="done"?' · <span class="ok">완료</span>':""}</span></div><div class="ttl"><a href="#i-${esc(it.id)}">${esc(it.title)}</a></div></div>`).join(""):`<p class="empty">조건에 맞는 이슈가 없어요.</p>`};
-  $("#sq").oninput=e=>{SQ.q=e.target.value;render()};
-  document.querySelectorAll("[data-st]").forEach(b=>b.onclick=()=>{SQ.tag=b.dataset.st;showSearch()});
-  render();
-}
+/* 찾기: 화면 위에 뜨는 통합 찾기 창 */
+const SR={el:null,q:"",kind:"",cur:0,tm:null};
+const SR_KINDS=[["issue","이슈",4],["term","용어",3],["co","회사",3],["week","주간 큰 그림",2]];
+const srRecent=()=>{try{const a=JSON.parse(localStorage.getItem("srch-recent"));return Array.isArray(a)?a.slice(0,6):[]}catch(e){return[]}};
+const srSetRecent=a=>{try{localStorage.setItem("srch-recent",JSON.stringify(a))}catch(e){}};
+const srPlain=s=>String(s??"").replace(/\*\*/g,"");
+function srHit(text,q){const t=srPlain(text);if(!q)return esc(t);const lo=t.toLowerCase(),ql=q.toLowerCase();let o="",i=0,j;
+  while((j=lo.indexOf(ql,i))>=0){o+=esc(t.slice(i,j))+`<b class="sr-hit">${esc(t.slice(j,j+q.length))}</b>`;i=j+q.length}
+  return o+esc(t.slice(i))}
+function srFind(q){
+  const ql=q.toLowerCase(),has=s=>srPlain(s).toLowerCase().includes(ql);
+  const issue=daily.filter(it=>has([it.title,it.tag,it.summary,it.p0,...(it.tn||[])].join(" "))).sort((a,b)=>a.date<b.date?1:a.date>b.date?-1:(a.id<b.id?1:-1))
+    .map(it=>({href:"#i-"+it.id,t:it.title,m:shortDate(it.date)+(it.tag?" · "+it.tag:""),d:false}));
+  const nameHit=GLOSS.filter(g=>has(g.t)),descHit=GLOSS.filter(g=>!has(g.t)&&has(g.d));
+  const term=[...nameHit,...descHit].map(g=>({href:"#g-"+encodeURIComponent(g.t),t:g.t,m:g.d,d:true}));
+  const KN={생명:"생명보험사",손해:"손해보험사",재보험:"재보험사"};
+  const co=(window.COMPANIES||[]).filter(c=>has(c.name)||(c.aka||[]).some(has)).map(c=>({href:"#c-"+encodeURIComponent(c.name),t:c.name,m:KN[c.kind]||"",d:false}));
+  const week=WEEKLY.filter(w=>has([w.title,w.takeaway,w.big].join(" "))).map(w=>({href:"#w-"+w.id,t:w.title,m:wkName(w),d:false}));
+  return {issue,term,co,week}}
+function srRow(r,q,i){return `<a class="sr-row" role="option" href="${esc(r.href)}" data-i="${i}"><span class="sr-t">${srHit(r.t,q)}</span><span class="sr-m${r.d?" sr-d":""}">${r.d?srHit(r.m,q):esc(r.m)}</span></a>`}
+function srRender(){
+  const el=SR.el,box=el.querySelector(".sr-res"),chips=el.querySelector(".sr-chips"),q=SR.q.trim();
+  if(!q){chips.hidden=true;const rec=srRecent();
+    const top=[...GLOSS].sort((a,b)=>b.issues.length-a.issues.length).slice(0,6).map(g=>g.t);
+    const ch=a=>`<div class="sr-chs">${a.map(x=>`<button type="button" class="sr-w" data-w="${esc(x)}">${esc(x)}</button>`).join("")}</div>`;
+    box.innerHTML=(rec.length?`<div class="sr-grp"><div class="sr-gh"><b>최근에 찾은 말</b><button type="button" class="sr-clr">지우기</button></div>${ch(rec)}</div>`:"")+`<div class="sr-grp"><div class="sr-gh"><b>자주 나오는 용어</b></div>${ch(top)}</div>`;
+    SR.rows=[];return}
+  const res=srFind(q),tot=SR_KINDS.reduce((n,k)=>n+res[k[0]].length,0);
+  if(SR.kind&&!res[SR.kind].length)SR.kind="";
+  chips.hidden=false;
+  chips.innerHTML=[["","전체",tot],...SR_KINDS.filter(k=>res[k[0]].length).map(k=>[k[0],k[1],res[k[0]].length])].map(([k,l,n])=>`<button type="button" class="sr-chip${SR.kind===k?" on":""}" data-k="${k}">${l} ${n}</button>`).join("");
+  if(!tot){box.innerHTML=`<div class="sr-none"><p>‘${esc(q)}’에 맞는 결과가 없어요.</p><p class="sr-m">다른 말로 찾아보세요. 예: 손해율, 보험계약마진</p></div>`;SR.rows=[];return}
+  let n=0;SR.rows=[];
+  const grp=(k,label,list,more)=>{const rows=list.map(r=>{SR.rows.push(r);return srRow(r,q,n++)}).join("");return `<div class="sr-grp"><div class="sr-gh"><b>${label}</b><span>${res[k].length}</span>${more?`<button type="button" class="sr-more" data-k="${k}">모두 보기 →</button>`:""}</div>${rows}</div>`};
+  box.innerHTML=SR.kind?grp(SR.kind,SR_KINDS.find(k=>k[0]===SR.kind)[1],res[SR.kind],false)
+    :SR_KINDS.filter(k=>res[k[0]].length).map(([k,l,p])=>grp(k,l,res[k].slice(0,p),res[k].length>p)).join("");
+  SR.cur=0;srMark()}
+function srMark(){const rows=SR.el.querySelectorAll(".sr-row");rows.forEach((r,i)=>{const on=i===SR.cur;r.classList.toggle("cur",on);r.setAttribute("aria-selected",on)});const c=rows[SR.cur];if(c)c.scrollIntoView({block:"nearest"})}
+function srSave(q){q=q.trim();if(!q)return;srSetRecent([q,...srRecent().filter(x=>x!==q)].slice(0,6))}
+function srGo(i){const r=SR.rows&&SR.rows[i];if(!r)return;srSave(SR.q);srClose(false);location.hash=r.href}
+function srSet(q){SR.q=q;SR.kind="";const inp=SR.el.querySelector(".sr-in");inp.value=q;srRender();inp.focus()}
+function srClose(back=true){if(!SR.el)return;SR.el.remove();SR.el=null;document.body.style.overflow="";document.removeEventListener("keydown",srKey,true);
+  if(back){const b=$("#srbtn");if(b)b.focus()}}
+function srKey(e){
+  if(e.key==="Escape"){e.preventDefault();e.stopPropagation();srClose();return}
+  if(e.key==="ArrowDown"||e.key==="ArrowUp"){const n=(SR.rows||[]).length;if(!n)return;e.preventDefault();SR.cur=(SR.cur+(e.key==="ArrowDown"?1:n-1))%n;srMark();return}
+  if(e.key==="Enter"&&e.target.classList.contains("sr-in")){e.preventDefault();srGo(SR.cur);return}
+  if(e.key==="Tab"){const f=[...SR.el.querySelectorAll("input,button,a")].filter(x=>!x.closest("[hidden]"));if(!f.length)return;const a=f[0],z=f[f.length-1];
+    if(e.shiftKey&&document.activeElement===a){e.preventDefault();z.focus()}else if(!e.shiftKey&&document.activeElement===z){e.preventDefault();a.focus()}}}
+function openSearch(q){
+  if(SR.el)return;
+  SR.q=q||"";SR.kind="";SR.cur=0;
+  const el=document.createElement("div");el.className="sr-back";
+  el.innerHTML=`<div class="sr-win" role="dialog" aria-modal="true" aria-label="찾기"><div class="sr-top"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l4.5 4.5"/></svg><input class="sr-in" type="search" placeholder="이슈, 용어, 회사, 주간 큰 그림 찾기" aria-label="찾기" autocomplete="off" value="${esc(SR.q)}"><kbd>Esc</kbd><button type="button" class="sr-x">취소</button></div><div class="sr-chips" hidden></div><div class="sr-res" role="listbox"></div><div class="sr-foot"><span>↑↓ 고르기</span><span>Enter 열기</span><span>Esc 닫기</span></div></div>`;
+  document.body.appendChild(el);SR.el=el;document.body.style.overflow="hidden";
+  const inp=el.querySelector(".sr-in");
+  el.addEventListener("mousedown",e=>{if(e.target===el)srClose()});
+  el.querySelector(".sr-x").onclick=()=>srClose();
+  inp.oninput=()=>{clearTimeout(SR.tm);SR.tm=setTimeout(()=>{SR.q=inp.value;SR.kind="";srRender()},80)};
+  el.addEventListener("click",e=>{
+    const t=e.target;let b;
+    if(b=t.closest(".sr-w"))return srSet(b.dataset.w);
+    if(t.closest(".sr-clr")){srSetRecent([]);return srRender()}
+    if(b=t.closest(".sr-chip,.sr-more")){SR.kind=b.dataset.k;srRender();return}
+    if(b=t.closest(".sr-row")){if(e.metaKey||e.ctrlKey||e.shiftKey)return;e.preventDefault();srGo(+b.dataset.i)}});
+  el.addEventListener("mouseover",e=>{const r=e.target.closest(".sr-row");if(r&&+r.dataset.i!==SR.cur){SR.cur=+r.dataset.i;srMark()}});
+  document.addEventListener("keydown",srKey,true);
+  srRender();inp.focus()}
+document.addEventListener("keydown",e=>{
+  if(SR.el)return;
+  const tg=e.target,typing=tg&&(/^(INPUT|TEXTAREA|SELECT)$/.test(tg.tagName)||tg.isContentEditable);
+  if((e.key==="/"&&!typing&&!e.ctrlKey&&!e.metaKey&&!e.altKey)||((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==="k")){e.preventDefault();openSearch()}});
+document.addEventListener("click",e=>{if(e.target.closest("#srbtn")){e.preventDefault();openSearch()}});
 
 /* 수식: $$ … $$ 안의 레이텍을 보기 좋게 그려요 */
 (function(){let t=null,kp=null;
