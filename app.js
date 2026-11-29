@@ -503,7 +503,7 @@ function cardHTML(it,n){const s=status(it);
   const dm=defMode();
   return `<article class="irow${s==="done"?" done":""}"><div class="ino" aria-hidden="true">${String(n).padStart(2,"0")}</div>
     <div><div class="icat"><span>${esc(it.tag||"보험 이슈")}</span>${it.jobs&&it.jobs.length?`<span class="jobs">${it.jobs.map(j=>`<span>${esc(j)}</span>`).join("")}</span>`:""}</div>
-    <h2><a href="#i-${esc(it.id)}">${esc(it.title)}</a>${stamp}</h2>${it.summary?`<p class="ione"><b>한 줄로</b>${esc(it.summary)}</p>`:""}</div>
+    <h2><a href="#i-${esc(it.id)}">${esc(it.title)}</a>${stamp}</h2></div>
     <div class="igo">${["light","deep"].map(m=>`<a href="#i-${esc(it.id)}-${m}" class="${dm===m?"p":""}" title="${MODE[m].desc}">${MODE[m].label} ${MODE[m].time.replace("약 ","")}</a>`).join("")}</div></article>`}
 function modeLinks(it,cur){return `<div class="mini-modes left">${["light","deep"].map(m=>`<a href="#i-${esc(it.id)}-${m}" class="${cur===m?"on":""}" title="${MODE[m].desc}">${MODE[m].label} ${MODE[m].time.replace("약 ","")}</a>`).join("")}</div>`}
 function miniList(list){return `<ul class="links">${list.map(it=>{const s=status(it);return `<li><a href="#i-${esc(it.id)}">${esc(it.title)}</a><span class="small">${shortDate(it.date)} · ${esc(it.tag||"")}${s==="done"?' · <span class="ok">완료</span>':""}</span></li>`}).join("")}</ul>`}
