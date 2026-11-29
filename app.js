@@ -98,7 +98,7 @@ function renderShell(){
   const h=decodeURIComponent(location.hash.slice(1));
   const pg=document.querySelector(".page");
   pg.classList.toggle("read",/^(i-|g-|l-|t-|w-|b-|c-|cr-|review$|interview$|mock$)/.test(h));
-  pg.classList.toggle("wide",/^(i-|w-)/.test(h));
+  pg.classList.toggle("wide",/^i-/.test(h));
 }
 function meLabel(){return ""}
 function brand(){return ""}
