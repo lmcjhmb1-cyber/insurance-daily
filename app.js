@@ -714,7 +714,7 @@ function showIssue(it,mode){
   if(it.terms)s3+=sec("이 이슈의 용어",`<div class="vterms">${it.terms.map(x=>`<details><summary>${esc(x.t)}</summary><p>${esc(x.d)}</p></details>`).join("")}</div><a class="more" href="#terms">용어 사전 전체 보기 →</a>`);
   if(it.thread){const th=THREADS.find(t=>t.id===it.thread.id);const others=th?th.issues.filter(x=>x.id!==it.id):[];
     s3+=sec("이어보기 · "+esc(it.thread.name),others.length?`<div class="vmore">${others.map(x=>`<a href="#i-${esc(x.id)}"><span>${shortDate(x.date)}</span><em>${esc(x.title)}${status(x)==="done"?" · 완료":""}</em></a>`).join("")}<a class="all" href="#t-${esc(it.thread.id)}">흐름 전체를 시간 순서로 보기 →</a></div>`:`<p class="small" style="margin:0">이 흐름의 첫 이슈예요. 이어지는 소식이 올라오면 여기에 연결돼요.</p>`,"",{l:"이어보기"})}
-  let h=stg(1,"이해하기",s1)+stg(2,"숫자로 보기",s2)+stg(3,"확인하기",s3);
+  let h=stg(1,"훑어보기",s1)+stg(2,"숫자로 보기",s2)+stg(3,"확인하기",s3);
   if(!deep&&(it.chain||it.role))h+=`<p class="vhint">더 파고들고 싶으면 위에서 <a href="#i-${esc(it.id)}-deep">깊게 보기</a>로 바꿔보세요. 인과 사슬, 담당자 질문, 스스로 답해보기가 더해져요.</p>`;
   const prevI=k0>0?sib[k0-1]:null,nx=k0>=0?sib[k0+1]:null;
   const lst=bs?"#b-"+bs.id:"#d-"+it.date,lstT=bs?"기초 다지기":shortDate(it.date)+" 이슈 목록";
@@ -725,7 +725,7 @@ function showIssue(it,mode){
   if(it.sources)h+=`<section class="vsrc">원문 기사: ${it.sources.map(s=>`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>`).join(" · ")}<br>이 페이지의 해설은 원문을 바탕으로 새로 쓴 학습용 정리예요.</section>`;
   h+=`<details class="report"><summary>내용이 틀렸나요? 알려주세요</summary><textarea id="repT" placeholder="어느 부분이 어떻게 틀렸는지 적어주세요. 개인정보는 적지 마세요." maxlength="1000"></textarea><div class="err" id="repE"></div><div class="row"><button id="repB">보내기</button></div></details>`;
   /* 오른쪽 학습 순서 */
-  const GN=[[1,"이해하기"],[2,"숫자로 보기"],[3,"확인하기"]].filter(g=>reg.some(r=>r.stage===g[0]-1));
+  const GN=[[1,"훑어보기"],[2,"숫자로 보기"],[3,"확인하기"]].filter(g=>reg.some(r=>r.stage===g[0]-1));
   const side=`<nav class="vsteps" aria-label="학습 순서"><h5>학습 순서</h5>${GN.map(g=>`<div class="g">${g[0]} ${g[1]}</div>`+reg.filter(r=>r.stage===g[0]-1).map(r=>`<a href="${esc(location.hash||"#")}" data-go="${r.id}">${esc(r.label)}</a>`).join("")).join("")}</nav>${it.summary?`<div class="vone"><h5>한 줄로</h5>${esc(it.summary)}</div>`:""}`;
   $("#head").innerHTML="";
   $("#main").innerHTML=`<div class="iss"><div class="imain">${head}${h}</div><aside class="iside">${side}</aside></div>`;
