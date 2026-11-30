@@ -698,7 +698,7 @@ function showIssue(it,mode){
     <input type="range" id="gR" min="${it.gauge.min}" max="${it.gauge.max}" step="1" value="${it.gauge.value}">
     <div class="gauge"><div><span>보험금으로 나감</span><em id="g1"></em></div><div><span>운영비 (가정)</span><em>${it.gauge.cost}원</em></div><div><span>보험사에 남는 돈</span><em id="g3"></em></div></div>
     <p class="small" id="gN"></p>`,"",{l:"핵심 숫자"});
-  if(deep&&it.numbers)s2+=sec("핵심 숫자",`<div class="ntiles" style="--c:${Math.min(4,it.numbers.length)}">${it.numbers.map(x=>{const v=String(x.value);return `<div class="nt"><span>${esc(x.label)}</span><b class="${/^\s*\+/.test(v)?"up":/^\s*[−\-–]/.test(v)?"dn":""}">${esc(v)}</b>${x.note?`<em>${esc(x.note)}</em>`:""}</div>`}).join("")}</div>`,"",{l:"숫자 감각"});
+  if(deep&&it.numbers)s2+=sec("핵심 숫자",`<div class="ntiles" style="--c:${Math.min(4,it.numbers.length)}">${it.numbers.map(x=>{const v=String(x.value);return `<div class="nt"><span>${esc(x.label)}</span><b class="${/^\s*\+/.test(v)?"up":/^\s*[−\-–]/.test(v)?"dn":""}">${esc(v)}</b>${x.note?`<em>${esc(x.note)}</em>`:""}</div>`}).join("")}</div>`,"",{l:"핵심 숫자"});
   if(deep&&it.why)s2+=sec("의미 짚기",`<p style="margin:0;font-size:15.5px">${hl(it.why,it,used)}</p>`);
   cs=2;
   if(deep&&it.chain&&it.chain.length)s3+=sec("인과 사슬 순서 맞추기",`${it.chainQ?`<p class="lead">${esc(it.chainQ)}</p>`:""}<p class="small" style="margin:0">뒤섞인 고리를 원인에서 결과 순서로 눌러서 사슬을 완성해보세요.</p><div class="cv" id="chain"></div><div id="ordBox"></div>`,"",{l:"인과 사슬",done:()=>!!st.ch});
