@@ -692,14 +692,14 @@ function showIssue(it,mode){
   if(it.comic&&it.comic.panels&&window.comicHTML)s1+=sec("네 컷으로 보기",comicHTML(it.comic),"",{l:"네 컷"});
   if(it.points)s1+=sec("핵심 정리",`<ul class="points">${it.points.map(p=>`<li><span>${hl(p,it,used)}</span></li>`).join("")}</ul>${it.terms?`<p class="small" style="margin:0">밑줄 친 용어를 누르면 뜻이 나와요.</p>`:""}`);
   cs=1;
-  if(it.figs&&it.figs.length)s2+=sec("한눈에 보기",(deep?it.figs:it.figs.slice(0,1)).map(f=>(f.look?`<p class="look">${hl(f.look,it,used)}</p>`:"")+figHTML(f)).join(""));
-  if(deep&&it.gauge)s2+=sec("숫자 감각 잡기",`<p class="q">${esc(it.gauge.q)}</p>
+  if(it.figs&&it.figs.length)s2+=sec("그림으로 보기",(deep?it.figs:it.figs.slice(0,1)).map(f=>(f.look?`<p class="look">${hl(f.look,it,used)}</p>`:"")+figHTML(f)).join(""));
+  if(deep&&it.gauge)s2+=sec("핵심 숫자",`<p class="q">${esc(it.gauge.q)}</p>
     <label class="small" for="gR">${esc(it.gauge.label)} <b id="gV" style="font-family:var(--f-num)"></b></label>
     <input type="range" id="gR" min="${it.gauge.min}" max="${it.gauge.max}" step="1" value="${it.gauge.value}">
     <div class="gauge"><div><span>보험금으로 나감</span><em id="g1"></em></div><div><span>운영비 (가정)</span><em>${it.gauge.cost}원</em></div><div><span>보험사에 남는 돈</span><em id="g3"></em></div></div>
-    <p class="small" id="gN"></p>`,"",{l:"숫자 감각"});
-  if(deep&&it.numbers)s2+=sec("숫자 감각 잡기",`<div class="ntiles" style="--c:${Math.min(4,it.numbers.length)}">${it.numbers.map(x=>{const v=String(x.value);return `<div class="nt"><span>${esc(x.label)}</span><b class="${/^\s*\+/.test(v)?"up":/^\s*[−\-–]/.test(v)?"dn":""}">${esc(v)}</b>${x.note?`<em>${esc(x.note)}</em>`:""}</div>`}).join("")}</div>`,"",{l:"숫자 감각"});
-  if(deep&&it.why)s2+=sec("왜 중요할까",`<p style="margin:0;font-size:15.5px">${hl(it.why,it,used)}</p>`);
+    <p class="small" id="gN"></p>`,"",{l:"핵심 숫자"});
+  if(deep&&it.numbers)s2+=sec("핵심 숫자",`<div class="ntiles" style="--c:${Math.min(4,it.numbers.length)}">${it.numbers.map(x=>{const v=String(x.value);return `<div class="nt"><span>${esc(x.label)}</span><b class="${/^\s*\+/.test(v)?"up":/^\s*[−\-–]/.test(v)?"dn":""}">${esc(v)}</b>${x.note?`<em>${esc(x.note)}</em>`:""}</div>`}).join("")}</div>`,"",{l:"숫자 감각"});
+  if(deep&&it.why)s2+=sec("의미 짚기",`<p style="margin:0;font-size:15.5px">${hl(it.why,it,used)}</p>`);
   cs=2;
   if(deep&&it.chain&&it.chain.length)s3+=sec("인과 사슬 순서 맞추기",`${it.chainQ?`<p class="lead">${esc(it.chainQ)}</p>`:""}<p class="small" style="margin:0">뒤섞인 고리를 원인에서 결과 순서로 눌러서 사슬을 완성해보세요.</p><div class="cv" id="chain"></div><div id="ordBox"></div>`,"",{l:"인과 사슬",done:()=>!!st.ch});
   if(deep&&it.role)s3+=sec("내가 담당자라면",`${roleQ(it.role.q)}<textarea id="rT" placeholder="생각나는 대로 적어보세요">${esc(st.role||"")}</textarea><div class="err" id="rE"></div>
@@ -714,7 +714,7 @@ function showIssue(it,mode){
   if(it.terms)s3+=sec("이 이슈의 용어",`<div class="vterms">${it.terms.map(x=>`<details><summary>${esc(x.t)}</summary><p>${esc(x.d)}</p></details>`).join("")}</div><a class="more" href="#terms">용어 사전 전체 보기 →</a>`);
   if(it.thread){const th=THREADS.find(t=>t.id===it.thread.id);const others=th?th.issues.filter(x=>x.id!==it.id):[];
     s3+=sec("이어보기 · "+esc(it.thread.name),others.length?`<div class="vmore">${others.map(x=>`<a href="#i-${esc(x.id)}"><span>${shortDate(x.date)}</span><em>${esc(x.title)}${status(x)==="done"?" · 완료":""}</em></a>`).join("")}<a class="all" href="#t-${esc(it.thread.id)}">흐름 전체를 시간 순서로 보기 →</a></div>`:`<p class="small" style="margin:0">이 흐름의 첫 이슈예요. 이어지는 소식이 올라오면 여기에 연결돼요.</p>`,"",{l:"이어보기"})}
-  let h=stg(1,"훑어보기",s1)+stg(2,"숫자로 보기",s2)+stg(3,"확인하기",s3);
+  let h=stg(1,"훑어보기",s1)+stg(2,"들여다보기",s2)+stg(3,"확인하기",s3);
   if(!deep&&(it.chain||it.role))h+=`<p class="vhint">더 파고들고 싶으면 위에서 <a href="#i-${esc(it.id)}-deep">깊게 보기</a>로 바꿔보세요. 인과 사슬, 담당자 질문, 스스로 답해보기가 더해져요.</p>`;
   const prevI=k0>0?sib[k0-1]:null,nx=k0>=0?sib[k0+1]:null;
   const lst=bs?"#b-"+bs.id:"#d-"+it.date,lstT=bs?"기초 다지기":shortDate(it.date)+" 이슈 목록";
@@ -725,7 +725,7 @@ function showIssue(it,mode){
   if(it.sources)h+=`<section class="vsrc">원문 기사: ${it.sources.map(s=>`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>`).join(" · ")}<br>이 페이지의 해설은 원문을 바탕으로 새로 쓴 학습용 정리예요.</section>`;
   h+=`<details class="report"><summary>내용이 틀렸나요? 알려주세요</summary><textarea id="repT" placeholder="어느 부분이 어떻게 틀렸는지 적어주세요. 개인정보는 적지 마세요." maxlength="1000"></textarea><div class="err" id="repE"></div><div class="row"><button id="repB">보내기</button></div></details>`;
   /* 오른쪽 학습 순서 */
-  const GN=[[1,"훑어보기"],[2,"숫자로 보기"],[3,"확인하기"]].filter(g=>reg.some(r=>r.stage===g[0]-1));
+  const GN=[[1,"훑어보기"],[2,"들여다보기"],[3,"확인하기"]].filter(g=>reg.some(r=>r.stage===g[0]-1));
   const side=`<nav class="vsteps" aria-label="학습 순서"><h5>학습 순서</h5>${GN.map(g=>`<div class="g">${g[0]} ${g[1]}</div>`+reg.filter(r=>r.stage===g[0]-1).map(r=>`<a href="${esc(location.hash||"#")}" data-go="${r.id}">${esc(r.label)}</a>`).join("")).join("")}</nav>${it.summary?`<div class="vone"><h5>한 줄로</h5>${esc(it.summary)}</div>`:""}`;
   $("#head").innerHTML="";
   $("#main").innerHTML=`<div class="iss"><div class="imain">${head}${h}</div><aside class="iside">${side}</aside></div>`;
