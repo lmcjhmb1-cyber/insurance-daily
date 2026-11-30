@@ -270,7 +270,7 @@ function wireAccount(){
 function collectNotes(){
   const out=[];
   for(const it of issues){const s=load(it.id);
-    if(s.role&&s.role.trim()&&it.role)out.push({it,kind:"내가 담당자라면",q:it.role.q,a:s.role,model:it.role.model,t:s.t||0});
+    if(s.role&&s.role.trim()&&it.role)out.push({it,kind:"실전 상황",q:it.role.q,a:s.role,model:it.role.model,t:s.t||0});
     if(s.sum&&s.sum.trim())out.push({it,kind:"한 줄 요약",q:"보험을 모르는 친구에게 한 줄로 설명한다면?",a:s.sum,model:it.summary,t:s.t||0});
     if(s.iv&&s.iv.trim()&&it.interview)out.push({it,kind:"직접 설명",q:it.interview.q,a:s.iv,model:it.interview.guide,t:s.t||0});}
   return out.sort((x,y)=>x.it.id<y.it.id?1:x.it.id>y.it.id?-1:0);
@@ -280,7 +280,7 @@ function notesText(){
   let cur=null;
   for(const n of ns){
     if(cur!==n.it.id){cur=n.it.id;lines.push("━━━━━━━━━━━━━━━━━━━━",`[${fmtDate(n.it.date)}] ${n.it.title}`,`분야: ${n.it.tag||""}${n.it.jobs?" · 관련 직무: "+n.it.jobs.join(", "):""}`,"")}
-    lines.push(`▶ ${n.kind}`,`질문: ${n.q}`,`내 답: ${n.a}`,`${n.kind==="스스로 답해보기"?"답변 뼈대":n.kind==="한 줄 요약"?"예시 요약":"모범 해설"}: ${n.model||""}`,"");
+    lines.push(`▶ ${n.kind}`,`질문: ${n.q}`,`내 답: ${n.a}`,`${n.kind==="직접 설명"?"답변 뼈대":n.kind==="한 줄 요약"?"예시 요약":"모범 해설"}: ${n.model||""}`,"");
   }
   return lines.join("\n").replace(/\*\*/g,"");
 }
