@@ -15,14 +15,14 @@
 <meta property="og:url" content="https://insurance-daily.pages.dev/">
 <meta property="og:title" content="인슈">
 <meta property="og:description" content="어제의 보험 뉴스를 오늘 아침, 이야기로 읽어요. 예측하고, 숫자로 감 잡고, 인과로 이해하고, 퀴즈로 복습해요.">
-<meta property="og:image" content="https://insurance-daily.pages.dev/og.png?v=202611301440">
+<meta property="og:image" content="https://insurance-daily.pages.dev/og.png?v=202611301504">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="인슈: 예측, 숫자, 인과, 네컷만화, 퀴즈">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="인슈">
 <meta name="twitter:description" content="어제의 보험 뉴스를 오늘 아침, 이야기로 읽어요.">
-<meta name="twitter:image" content="https://insurance-daily.pages.dev/og.png?v=202611301440">
+<meta name="twitter:image" content="https://insurance-daily.pages.dev/og.png?v=202611301504">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/wanteddev/wanted-sans@v1.0.3/packages/wanted-sans/fonts/webfonts/variable/split/WantedSansVariable.min.css">
 <style>
@@ -574,10 +574,10 @@ button.lnk{border:0;background:none;padding:0;color:var(--accent);font-weight:70
 .cochips a:hover{text-decoration:underline}
 .cosec h2{font-size:16px;margin:18px 0 10px}
 .cogrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:10px}
-.cocard{position:relative;overflow:hidden;display:grid;grid-template-columns:auto 1fr;column-gap:12px;row-gap:1px;align-items:center;padding:16px 16px 14px;border:1px solid var(--line);border-radius:2px;background:linear-gradient(135deg,color-mix(in srgb,var(--cc) 9%,var(--card)),var(--card) 60%);text-decoration:none;color:var(--ink);transition:border-color .15s,transform .15s,box-shadow .15s}
-.cocard::before{content:"";position:absolute;left:0;top:0;right:0;height:4px;background:var(--cc)}
-.cocard:hover{border-color:var(--cc);transform:translateY(-2px);box-shadow:0 8px 20px color-mix(in srgb,var(--cc) 18%,transparent)}
-.cocard .comono{grid-row:1/4;grid-column:1}
+.cocard{position:relative;overflow:hidden;display:grid;grid-template-columns:auto 1fr;column-gap:12px;row-gap:1px;align-items:center;padding:14px 44px 14px 14px;border:1px solid var(--line);border-left:4px solid var(--cc);border-radius:2px;background:var(--card);text-decoration:none;color:var(--ink);transition:background .15s}
+.cocard::before{content:none}
+.cocard:hover{background:color-mix(in srgb,var(--cc) 9%,var(--card))}
+.cocard .comono{grid-row:1/3;grid-column:1}
 .cocard>b,.cocard>span:not(.comono),.cocard>em{grid-column:2}
 .comono{flex:none;width:44px;height:44px;border-radius:2px;display:grid;place-items:center;background:var(--cc);color:var(--ci);font-weight:900;font-size:13px;letter-spacing:-.03em;box-shadow:inset 0 -3px 0 rgba(0,0,0,.12)}
 .comono{position:relative;overflow:hidden}
@@ -590,12 +590,14 @@ button.lnk{border:0;background:none;padding:0;color:var(--accent);font-weight:70
 .cohead h1{margin:4px 0 0}
 .cohead .tag{background:var(--card);color:var(--ink-2)}
 .codot{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--cc);margin-right:6px;vertical-align:1px}
-.cocard b{font-size:16px}
+.cocard b{font-size:16px;color:color-mix(in srgb,var(--cc) 80%,var(--ink))}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .cocard b{color:color-mix(in srgb,var(--cc) 50%,var(--ink))}}
+:root[data-theme="dark"] .cocard b{color:color-mix(in srgb,var(--cc) 50%,var(--ink))}
 .cocard>span:not(.comono){font-size:12.5px;color:var(--ink-2)}
 .cocard em{font-style:normal;font-size:12.5px;font-weight:700;color:var(--accent-ink);margin-top:6px}
 .cocard.off{background:var(--card)}
 .cocard.off .comono{opacity:.55}
-.cocard.off::before{opacity:.45}
+.cocard.off{border-left-color:color-mix(in srgb,var(--cc) 45%,var(--card))}
 .cocard.off em{color:var(--ink-3);font-weight:500}
 .cotl{list-style:none;margin:0;padding:0 0 0 18px;border-left:2px solid var(--line);display:flex;flex-direction:column;gap:14px}
 .cotl li{position:relative;display:flex;flex-direction:column;gap:2px}
@@ -1459,14 +1461,14 @@ a.th-card:hover{border-color:var(--accent)}
   </div>
 </div>
 <nav class="side" id="side" aria-label="아래 메뉴"></nav>
-<script src="data/index.js?v=202611301440"></script>
-<script src="frames.js?v=202611301440"></script>
-<script src="basics.js?v=202611301440"></script>
-<script src="news.js?v=202611301440"></script>
-<script src="companies.js?v=202611301440"></script>
-<script src="weekly.js?v=202611301440"></script>
-<script src="comic.js?v=202611301440"></script>
-<script src="app.js?v=202611301440"></script>
-<script type="module" src="sync.js?v=202611301440"></script>
+<script src="data/index.js?v=202611301504"></script>
+<script src="frames.js?v=202611301504"></script>
+<script src="basics.js?v=202611301504"></script>
+<script src="news.js?v=202611301504"></script>
+<script src="companies.js?v=202611301504"></script>
+<script src="weekly.js?v=202611301504"></script>
+<script src="comic.js?v=202611301504"></script>
+<script src="app.js?v=202611301504"></script>
+<script type="module" src="sync.js?v=202611301504"></script>
 </body>
 </html>
