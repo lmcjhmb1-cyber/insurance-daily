@@ -1054,8 +1054,9 @@ function showCompanies(){
       if(cs.length)h+=`<section class="cosec"><h2>${label}</h2><div class="cogrid">${cs.map(card).join("")}</div></section>`}
     const fv=favs().map(n=>COMPANIES.find(c=>c.name===n));
     if(!q)h=(fv.length?`<section class="cosec"><h2>내 지원 회사</h2><div class="cogrid">${fv.map(card).join("")}</div></section>`:`<p class="small favtip">${STAR} 카드 오른쪽 위 별을 누르면 지원 회사로 고정돼요(최대 3곳). 오늘 이슈 화면에 그 회사 새 소식이 먼저 뜨고요.</p>`)+h;
-    const fn=fv.filter(Boolean).map(c=>c.name),fnews=fn.length?NEWS.filter(n=>(n.companies||[]).some(x=>fn.includes(x))):[];
-    if(!q&&fnews.length)h+=`<section class="step" style="margin-top:32px"><div class="sh"><h2>내 지원 회사 소식</h2><span class="small">${fn.map(esc).join(" · ")} · ${fnews.length}개</span></div><ul class="nwl">${fnews.slice(0,8).map(n=>newsLi(n)).join("")}</ul></section>`;
+    const fn=fv.filter(Boolean).map(c=>c.name),fcols=fn.map(name=>({name,l:NEWS.filter(n=>(n.companies||[]).includes(name))})).filter(x=>x.l.length);
+    const nwA=n=>{const u=n.source&&n.source.url;return /^https?:\/\//.test(u||"")?`<a href="${esc(u)}" target="_blank" rel="noopener">${esc(n.title)}</a>`:`<span>${esc(n.title)}</span>`};
+    if(!q&&fcols.length)h+=`<section class="fnw"><h2>내 지원 회사 소식</h2><div class="fnw-cols">${fcols.map(x=>`<div class="fnw-col"><div class="fnw-h"><b>${esc(x.name)}</b><span>${x.l.length}개</span></div><ul>${x.l.slice(0,5).map(n=>`<li><time>${shortDate(n.date)}</time>${nwA(n)}</li>`).join("")}</ul><a class="fnw-all" href="#c-${encodeURIComponent(x.name)}">모두 보기 →</a></div>`).join("")}</div></section>`;
     $("#cores").innerHTML=h||`<p class="empty">"${esc(q)}"에 맞는 회사가 없어요.</p>`;wireFav(render)};
   $("#coq").oninput=e=>{coQ=e.target.value;render()};render();
 }
