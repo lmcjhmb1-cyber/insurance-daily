@@ -701,19 +701,19 @@ function showIssue(it,mode){
   if(deep&&it.numbers)s2+=sec("핵심 숫자",`<div class="ntiles" style="--c:${Math.min(4,it.numbers.length)}">${it.numbers.map(x=>{const v=String(x.value);return `<div class="nt"><span>${esc(x.label)}</span><b class="${/^\s*\+/.test(v)?"up":/^\s*[−\-–]/.test(v)?"dn":""}">${esc(v)}</b>${x.note?`<em>${esc(x.note)}</em>`:""}</div>`}).join("")}</div>`,"",{l:"핵심 숫자"});
   if(deep&&it.why)s2+=sec("의미 짚기",`<p style="margin:0;font-size:15.5px">${hl(it.why,it,used)}</p>`);
   cs=2;
-  if(deep&&it.chain&&it.chain.length)s3+=sec("인과 사슬 순서 맞추기",`${it.chainQ?`<p class="lead">${esc(it.chainQ)}</p>`:""}<p class="small" style="margin:0">뒤섞인 고리를 원인에서 결과 순서로 눌러서 사슬을 완성해보세요.</p><div class="cv" id="chain"></div><div id="ordBox"></div>`,"",{l:"인과 사슬",done:()=>!!st.ch});
-  if(deep&&it.role)s3+=sec("내가 담당자라면",`${roleQ(it.role.q)}<textarea id="rT" placeholder="생각나는 대로 적어보세요">${esc(st.role||"")}</textarea><div class="err" id="rE"></div>
+  if(deep&&it.chain&&it.chain.length)s3+=sec("흐름 잇기",`${it.chainQ?`<p class="lead">${esc(it.chainQ)}</p>`:""}<p class="small" style="margin:0">뒤섞인 고리를 원인에서 결과 순서로 눌러서 사슬을 완성해보세요.</p><div class="cv" id="chain"></div><div id="ordBox"></div>`,"",{l:"흐름 잇기",done:()=>!!st.ch});
+  if(deep&&it.role)s3+=sec("실전 상황",`${roleQ(it.role.q)}<textarea id="rT" placeholder="생각나는 대로 적어보세요">${esc(st.role||"")}</textarea><div class="err" id="rE"></div>
     <div class="row"><button class="pri" id="rM">모범 해설과 비교하기</button>${fbBtn("r")}</div><div id="rO"></div><div id="rFO"></div>`,"",{l:"담당자 질문",done:()=>!!(st.role&&st.role.trim())});
-  if(deep&&it.interview)s3+=sec("스스로 답해보기",`<p class="q">${esc(it.interview.q)}</p><textarea id="vT" placeholder="친구에게 설명하듯 2~4문장으로">${esc(st.iv||"")}</textarea><div class="err" id="vE"></div>
+  if(deep&&it.interview)s3+=sec("직접 설명",`<p class="q">${esc(it.interview.q)}</p><textarea id="vT" placeholder="친구에게 설명하듯 2~4문장으로">${esc(st.iv||"")}</textarea><div class="err" id="vE"></div>
     <div class="row"><button class="pri" id="vM">답변 뼈대 보기</button>${fbBtn("v")}</div><div id="vO"></div><div id="vFO"></div>`,"",{l:"스스로 답하기",done:()=>!!(st.iv&&st.iv.trim())});
   const all=(deep?(it.quiz||[]).map((q,k)=>({...q,k})):lightQuiz(it)).map(q=>({...q,from:null}));
   window._vAll=all;
-  if(matchTerms(it).length>=3)s3+=sec("용어 짝 맞추기",`<div id="mBox"></div>`,"",{done:()=>!!st.mt});
+  if(matchTerms(it).length>=3)s3+=sec("용어 맞히기",`<div id="mBox"></div>`,"",{done:()=>!!st.mt});
   if(all.length)s3+=sec("확인 퀴즈",
     all.map((q,i)=>`<div class="qz">${all.length>1?`<div class="qno">문제 ${i+1}</div>`:""}<p class="q">${esc(q.q)}</p>${optsHTML(q.o,` data-q="${i}"`)}<div id="qO${i}"></div></div>`).join(""),"",{done:quizDone});
-  if(it.terms)s3+=sec("이 이슈의 용어",`<div class="vterms">${it.terms.map(x=>`<details><summary>${esc(x.t)}</summary><p>${esc(x.d)}</p></details>`).join("")}</div><a class="more" href="#terms">용어 사전 전체 보기 →</a>`);
+  if(it.terms)s3+=sec("용어 모음",`<div class="vterms">${it.terms.map(x=>`<details><summary>${esc(x.t)}</summary><p>${esc(x.d)}</p></details>`).join("")}</div><a class="more" href="#terms">용어 사전 전체 보기 →</a>`);
   if(it.thread){const th=THREADS.find(t=>t.id===it.thread.id);const others=th?th.issues.filter(x=>x.id!==it.id):[];
-    s3+=sec("이어보기 · "+esc(it.thread.name),others.length?`<div class="vmore">${others.map(x=>`<a href="#i-${esc(x.id)}"><span>${shortDate(x.date)}</span><em>${esc(x.title)}${status(x)==="done"?" · 완료":""}</em></a>`).join("")}<a class="all" href="#t-${esc(it.thread.id)}">흐름 전체를 시간 순서로 보기 →</a></div>`:`<p class="small" style="margin:0">이 흐름의 첫 이슈예요. 이어지는 소식이 올라오면 여기에 연결돼요.</p>`,"",{l:"이어보기"})}
+    s3+=sec("이어 보기 · "+esc(it.thread.name),others.length?`<div class="vmore">${others.map(x=>`<a href="#i-${esc(x.id)}"><span>${shortDate(x.date)}</span><em>${esc(x.title)}${status(x)==="done"?" · 완료":""}</em></a>`).join("")}<a class="all" href="#t-${esc(it.thread.id)}">흐름 전체를 시간 순서로 보기 →</a></div>`:`<p class="small" style="margin:0">이 흐름의 첫 이슈예요. 이어지는 소식이 올라오면 여기에 연결돼요.</p>`,"",{l:"이어 보기"})}
   let h=stg(1,"훑어보기",s1)+stg(2,"들여다보기",s2)+stg(3,"확인하기",s3);
   if(!deep&&(it.chain||it.role))h+=`<p class="vhint">더 파고들고 싶으면 위에서 <a href="#i-${esc(it.id)}-deep">깊게 보기</a>로 바꿔보세요. 인과 사슬, 담당자 질문, 스스로 답해보기가 더해져요.</p>`;
   const prevI=k0>0?sib[k0-1]:null,nx=k0>=0?sib[k0+1]:null;
