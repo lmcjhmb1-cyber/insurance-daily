@@ -1054,7 +1054,8 @@ function showCompanies(){
       if(cs.length)h+=`<section class="cosec"><h2>${label}</h2><div class="cogrid">${cs.map(card).join("")}</div></section>`}
     const fv=favs().map(n=>COMPANIES.find(c=>c.name===n));
     if(!q)h=(fv.length?`<section class="cosec"><h2>내 지원 회사</h2><div class="cogrid">${fv.map(card).join("")}</div></section>`:`<p class="small favtip">${STAR} 카드 오른쪽 위 별을 누르면 지원 회사로 고정돼요(최대 3곳). 오늘 이슈 화면에 그 회사 새 소식이 먼저 뜨고요.</p>`)+h;
-    if(!q&&NEWS.length)h=`<section class="step"><div class="sh"><h2>최근 회사 소식</h2><span class="small">전체 ${NEWS.length}개</span></div><ul class="nwl">${NEWS.slice(0,8).map(n=>newsLi(n)).join("")}</ul></section>`+h;
+    const fn=fv.filter(Boolean).map(c=>c.name),fnews=fn.length?NEWS.filter(n=>(n.companies||[]).some(x=>fn.includes(x))):[];
+    if(!q&&fnews.length)h+=`<section class="step" style="margin-top:32px"><div class="sh"><h2>내 지원 회사 소식</h2><span class="small">${fn.map(esc).join(" · ")} · ${fnews.length}개</span></div><ul class="nwl">${fnews.slice(0,8).map(n=>newsLi(n)).join("")}</ul></section>`;
     $("#cores").innerHTML=h||`<p class="empty">"${esc(q)}"에 맞는 회사가 없어요.</p>`;wireFav(render)};
   $("#coq").oninput=e=>{coQ=e.target.value;render()};render();
 }
