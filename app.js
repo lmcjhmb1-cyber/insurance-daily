@@ -272,7 +272,7 @@ function collectNotes(){
   for(const it of issues){const s=load(it.id);
     if(s.role&&s.role.trim()&&it.role)out.push({it,kind:"내가 담당자라면",q:it.role.q,a:s.role,model:it.role.model,t:s.t||0});
     if(s.sum&&s.sum.trim())out.push({it,kind:"한 줄 요약",q:"보험을 모르는 친구에게 한 줄로 설명한다면?",a:s.sum,model:it.summary,t:s.t||0});
-    if(s.iv&&s.iv.trim()&&it.interview)out.push({it,kind:"스스로 답해보기",q:it.interview.q,a:s.iv,model:it.interview.guide,t:s.t||0});}
+    if(s.iv&&s.iv.trim()&&it.interview)out.push({it,kind:"직접 설명",q:it.interview.q,a:s.iv,model:it.interview.guide,t:s.t||0});}
   return out.sort((x,y)=>x.it.id<y.it.id?1:x.it.id>y.it.id?-1:0);
 }
 function notesText(){
@@ -396,7 +396,7 @@ function renderNotes(){
   $("#nCnt").textContent=`${notes.length}개`;
   $("#nBox").innerHTML=notes.length?shown.map(n=>`<details class="note"><summary><span class="small">${shortDate(n.it.date)} · ${n.kind}</span><br>${esc(n.it.title)}</summary><p class="small" style="margin:8px 0 4px">${esc(n.q)}</p><p class="ans">${esc(n.a)}</p><a class="more" href="#i-${esc(n.it.id)}-deep">이슈에서 모범 해설과 비교하기 →</a></details>`).join("")+
     (notes.length>shown.length?`<button id="nMore">더 보기 (${notes.length-shown.length}개 남음)</button>`:"")+
-    `<div class="row"><button class="pri" id="expBtn">노트 파일로 받기</button><button id="cpyBtn">전체 복사</button></div><p class="small" id="expMsg" style="margin:0">담당자 질문, 한 줄 요약, 스스로 답해보기에 쓴 답을 모범 해설과 함께 한 파일로 정리해줘요. 파일과 복사에는 전체가 들어가요.</p>`
+    `<div class="row"><button class="pri" id="expBtn">노트 파일로 받기</button><button id="cpyBtn">전체 복사</button></div><p class="small" id="expMsg" style="margin:0">실전 상황, 한 줄 요약, 직접 설명에 쓴 답을 모범 해설과 함께 한 파일로 정리해줘요. 파일과 복사에는 전체가 들어가요.</p>`
     :`<p class="small" style="margin:0">깊게 보기에서 실전 상황, 한 줄 요약, 직접 설명에 답을 쓰면 여기에 모여요. 모은 답은 파일로 내보낼 수 있어요.</p>`;
   if($("#nMore"))$("#nMore").onclick=()=>{NS.n+=10;renderNotes()};
   if($("#expBtn")){
