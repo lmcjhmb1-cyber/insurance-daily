@@ -692,14 +692,14 @@ function showIssue(it,mode){
   if(it.comic&&it.comic.panels&&window.comicHTML)s1+=sec("네 컷으로 보기",comicHTML(it.comic),"",{l:"네 컷"});
   if(it.points)s1+=sec("핵심 정리",`<ul class="points">${it.points.map(p=>`<li><span>${hl(p,it,used)}</span></li>`).join("")}</ul>${it.terms?`<p class="small" style="margin:0">밑줄 친 용어를 누르면 뜻이 나와요.</p>`:""}`);
   cs=1;
-  if(it.figs&&it.figs.length)s2+=sec("그림으로 보기",(deep?it.figs:it.figs.slice(0,1)).map(f=>(f.look?`<p class="look">${hl(f.look,it,used)}</p>`:"")+figHTML(f)).join(""));
+  if(it.figs&&it.figs.length)s2+=sec("그림으로 보기",(deep?it.figs:it.figs.slice(0,1)).map(f=>`<div class="figx">${figHTML(f)}${f.look?`<p class="look"><span aria-hidden="true">→</span>${hl(f.look,it,used)}</p>`:""}</div>`).join(""));
   if(deep&&it.gauge)s2+=sec("핵심 숫자",`<p class="q">${esc(it.gauge.q)}</p>
     <label class="small" for="gR">${esc(it.gauge.label)} <b id="gV" style="font-family:var(--f-num)"></b></label>
     <input type="range" id="gR" min="${it.gauge.min}" max="${it.gauge.max}" step="1" value="${it.gauge.value}">
     <div class="gauge"><div><span>보험금으로 나감</span><em id="g1"></em></div><div><span>운영비 (가정)</span><em>${it.gauge.cost}원</em></div><div><span>보험사에 남는 돈</span><em id="g3"></em></div></div>
     <p class="small" id="gN"></p>`,"",{l:"핵심 숫자"});
   if(deep&&it.numbers)s2+=sec("핵심 숫자",`<div class="ntiles" style="--c:${Math.min(4,it.numbers.length)}">${it.numbers.map(x=>{const v=String(x.value);return `<div class="nt"><span>${esc(x.label)}</span><b class="${/^\s*\+/.test(v)?"up":/^\s*[−\-–]/.test(v)?"dn":""}">${esc(v)}</b>${x.note?`<em>${esc(x.note)}</em>`:""}</div>`}).join("")}</div>`,"",{l:"핵심 숫자"});
-  if(deep&&it.why)s2+=sec("의미 짚기",`<p style="margin:0;font-size:15.5px">${hl(it.why,it,used)}</p>`);
+  if(deep&&it.why)s2+=sec("의미 짚기",`<blockquote class="vwhy">${hl(it.why,it,used)}</blockquote>`);
   cs=2;
   if(deep&&it.chain&&it.chain.length)s3+=sec("흐름 잇기",`${it.chainQ?`<p class="lead">${esc(it.chainQ)}</p>`:""}<p class="small" style="margin:0">뒤섞인 고리를 원인에서 결과 순서로 눌러서 사슬을 완성해보세요.</p><div class="cv" id="chain"></div><div id="ordBox"></div>`,"",{l:"흐름 잇기",done:()=>!!st.ch});
   if(deep&&it.role)s3+=sec("실전 상황",`${roleQ(it.role.q)}<textarea id="rT" placeholder="생각나는 대로 적어보세요">${esc(st.role||"")}</textarea><div class="err" id="rE"></div>
