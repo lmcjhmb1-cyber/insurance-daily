@@ -703,9 +703,9 @@ function showIssue(it,mode){
   cs=2;
   if(deep&&it.chain&&it.chain.length)s3+=sec("흐름 잇기",`${it.chainQ?`<p class="lead">${esc(it.chainQ)}</p>`:""}<p class="small" style="margin:0">뒤섞인 고리를 원인에서 결과 순서로 눌러서 사슬을 완성해보세요.</p><div class="cv" id="chain"></div><div id="ordBox"></div>`,"",{l:"흐름 잇기",done:()=>!!st.ch});
   if(deep&&it.role)s3+=sec("실전 상황",`${roleQ(it.role.q)}<textarea id="rT" placeholder="생각나는 대로 적어보세요">${esc(st.role||"")}</textarea><div class="err" id="rE"></div>
-    <div class="row"><button class="pri" id="rM">모범 해설과 비교하기</button>${fbBtn("r")}</div><div id="rO"></div><div id="rFO"></div>`,"",{l:"담당자 질문",done:()=>!!(st.role&&st.role.trim())});
+    <div class="row"><button class="pri" id="rM">모범 해설과 비교하기</button>${fbBtn("r")}</div><div id="rO"></div><div id="rFO"></div>`,"",{l:"실전 상황",done:()=>!!(st.role&&st.role.trim())});
   if(deep&&it.interview)s3+=sec("직접 설명",`<p class="q">${esc(it.interview.q)}</p><textarea id="vT" placeholder="친구에게 설명하듯 2~4문장으로">${esc(st.iv||"")}</textarea><div class="err" id="vE"></div>
-    <div class="row"><button class="pri" id="vM">답변 뼈대 보기</button>${fbBtn("v")}</div><div id="vO"></div><div id="vFO"></div>`,"",{l:"스스로 답하기",done:()=>!!(st.iv&&st.iv.trim())});
+    <div class="row"><button class="pri" id="vM">답변 뼈대 보기</button>${fbBtn("v")}</div><div id="vO"></div><div id="vFO"></div>`,"",{l:"직접 설명",done:()=>!!(st.iv&&st.iv.trim())});
   const all=(deep?(it.quiz||[]).map((q,k)=>({...q,k})):lightQuiz(it)).map(q=>({...q,from:null}));
   window._vAll=all;
   if(matchTerms(it).length>=3)s3+=sec("용어 맞히기",`<div id="mBox"></div>`,"",{done:()=>!!st.mt});
