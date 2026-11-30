@@ -7,7 +7,7 @@ function shortDate(d){const [,m,dd]=d.split("-");return `${+m}월 ${+dd}일`}
 const DAY=864e5;
 function ymd(ts){const d=new Date(ts);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function sod(ts){const d=new Date(ts);d.setHours(0,0,0,0);return d.getTime()}
-const MODE={light:{label:"가볍게",time:"약 5분",desc:"예측, 핵심 정리, 퀴즈"},deep:{label:"깊게",time:"약 15분",desc:"인과 사슬, 담당자 질문, 스스로 답해보기까지"}};
+const MODE={light:{label:"가볍게",time:"약 5분",desc:"맞혀보기, 핵심 정리, 퀴즈"},deep:{label:"깊게",time:"약 15분",desc:"흐름 잇기, 실전 상황, 직접 설명까지"}};
 const GAP=[1,3,7,14,30];
 // 인공지능 피드백 서버 주소 (클라우드플레어 워커). 비어 있으면 피드백 버튼이 숨겨져요.
 const FEEDBACK_URL="https://insurance-feedback.insurance-daily.workers.dev";
@@ -397,7 +397,7 @@ function renderNotes(){
   $("#nBox").innerHTML=notes.length?shown.map(n=>`<details class="note"><summary><span class="small">${shortDate(n.it.date)} · ${n.kind}</span><br>${esc(n.it.title)}</summary><p class="small" style="margin:8px 0 4px">${esc(n.q)}</p><p class="ans">${esc(n.a)}</p><a class="more" href="#i-${esc(n.it.id)}-deep">이슈에서 모범 해설과 비교하기 →</a></details>`).join("")+
     (notes.length>shown.length?`<button id="nMore">더 보기 (${notes.length-shown.length}개 남음)</button>`:"")+
     `<div class="row"><button class="pri" id="expBtn">노트 파일로 받기</button><button id="cpyBtn">전체 복사</button></div><p class="small" id="expMsg" style="margin:0">담당자 질문, 한 줄 요약, 스스로 답해보기에 쓴 답을 모범 해설과 함께 한 파일로 정리해줘요. 파일과 복사에는 전체가 들어가요.</p>`
-    :`<p class="small" style="margin:0">깊게 보기에서 담당자 질문, 한 줄 요약, 스스로 답해보기에 답을 쓰면 여기에 모여요. 모은 답은 파일로 내보낼 수 있어요.</p>`;
+    :`<p class="small" style="margin:0">깊게 보기에서 실전 상황, 한 줄 요약, 직접 설명에 답을 쓰면 여기에 모여요. 모은 답은 파일로 내보낼 수 있어요.</p>`;
   if($("#nMore"))$("#nMore").onclick=()=>{NS.n+=10;renderNotes()};
   if($("#expBtn")){
     $("#expBtn").onclick=()=>{const blob=new Blob(["﻿"+notesText()],{type:"text/plain;charset=utf-8"});const a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download=`보험이슈_생각노트_${ymd(Date.now())}.txt`;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),2000);$("#expMsg").textContent="파일을 내려받았어요."};
@@ -715,7 +715,7 @@ function showIssue(it,mode){
   if(it.thread){const th=THREADS.find(t=>t.id===it.thread.id);const others=th?th.issues.filter(x=>x.id!==it.id):[];
     s3+=sec("이어 보기 · "+esc(it.thread.name),others.length?`<div class="vmore">${others.map(x=>`<a href="#i-${esc(x.id)}"><span>${shortDate(x.date)}</span><em>${esc(x.title)}${status(x)==="done"?" · 완료":""}</em></a>`).join("")}<a class="all" href="#t-${esc(it.thread.id)}">흐름 전체를 시간 순서로 보기 →</a></div>`:`<p class="small" style="margin:0">이 흐름의 첫 이슈예요. 이어지는 소식이 올라오면 여기에 연결돼요.</p>`,"",{l:"이어 보기"})}
   let h=stg(1,"훑어보기",s1)+stg(2,"들여다보기",s2)+stg(3,"확인하기",s3);
-  if(!deep&&(it.chain||it.role))h+=`<p class="vhint">더 파고들고 싶으면 위에서 <a href="#i-${esc(it.id)}-deep">깊게 보기</a>로 바꿔보세요. 인과 사슬, 담당자 질문, 스스로 답해보기가 더해져요.</p>`;
+  if(!deep&&(it.chain||it.role))h+=`<p class="vhint">더 파고들고 싶으면 위에서 <a href="#i-${esc(it.id)}-deep">깊게 보기</a>로 바꿔보세요. 흐름 잇기, 실전 상황, 직접 설명이 더해져요.</p>`;
   const prevI=k0>0?sib[k0-1]:null,nx=k0>=0?sib[k0+1]:null;
   const lst=bs?"#b-"+bs.id:"#d-"+it.date,lstT=bs?"기초 다지기":shortDate(it.date)+" 이슈 목록";
   const cut=t=>t.length>30?t.slice(0,30)+"…":t;
