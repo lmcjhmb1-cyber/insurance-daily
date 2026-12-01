@@ -691,16 +691,14 @@ function cqStepDone(c,si){return c.screens.filter(s=>s.si===si).every(s=>cqDone(
 function cqTouched(c){const st=c.st;return !!(st.mt||st.ch||(st.qa&&Object.keys(st.qa).length)||(st.role&&st.role.trim())||(st.iv&&st.iv.trim()))}
 function cqFirstOpen(c){const si=c.steps.findIndex((s,i)=>!cqStepDone(c,i));if(si<0)return 0;const k=c.screens.findIndex(s=>s.si===si&&!cqDone(c,s.k,s.i));return k<0?0:k}
 function cqTop(c){const {it,st,all,steps}=c;if(!steps.length)return"";
-  const has=k=>steps.some(s=>s.k===k),sums=[];
-  if(has("match"))sums.push(["용어 맞히기",st.mt?"완료":`0 / ${matchTerms(it).length}`]);
-  if(has("quiz")){const nd=quizNeed(all);sums.push(["확인 퀴즈",`${nd.filter(k=>st.qa&&st.qa[k]!=null).length} / ${nd.length||all.length}`])}
-  if(has("chain"))sums.push(["흐름 잇기",st.ch?"완성":"아직"]);
-  if(has("write")){const w=[[it.role,st.role],[it.interview,st.iv]].filter(x=>x[0]);sums.push(["써보기",`${w.filter(x=>x[1]&&x[1].trim()).length} / ${w.length}`])}
-  const min=Math.max(1,(has("match")?1:0)+(has("quiz")?Math.ceil(all.length*.5):0)+(has("chain")?2:0)+(has("write")?3:0));
+  const has=k=>steps.some(s=>s.k===k),items=[];
+  if(has("match")){const n=matchTerms(it).length;items.push(["용어 맞히기",st.mt?n+" / "+n:n+"개",!!st.mt])}
+  if(has("quiz")){const nd=quizNeed(all),n=nd.length||all.length,k=nd.filter(j=>st.qa&&st.qa[j]!=null).length;items.push(["확인 퀴즈",k?k+" / "+n:n+"문제",k>=n])}
+  if(has("chain"))items.push(["흐름 잇기",st.ch?"완성":"",!!st.ch]);
+  if(has("write")){const w=[[it.role,st.role],[it.interview,st.iv]].filter(x=>x[0]),k=w.filter(x=>x[1]&&x[1].trim()).length;items.push(["써보기",k?k+" / "+w.length:w.length+"개",k>=w.length])}
   const allDone=steps.every((s,i)=>s.k==="write"||cqStepDone(c,i));
-  const lab=allDone?"다시 보기 →":cqTouched(c)?"이어서 하기 →":"확인하기 시작 →";
-  return `<div class="cq-sum" style="--c:${sums.length}">${sums.map(x=>`<div><span>${x[0]}</span><b>${x[1]}</b></div>`).join("")}</div>
-    <div class="cq-start"><div><b>${steps.length}단계 · 약 ${min}분</b><span>${steps.map(s=>esc(s.name)).join(" → ")}</span></div><button type="button" class="cq-open" id="cqStart">${lab}</button></div>`}
+  const lab=allDone?"다시 보기 →":cqTouched(c)?"이어서 풀기 →":"시작하기 →";
+  return `<div class="cq-line"><ol>${items.map((x,i)=>`${i?'<li class="ar" aria-hidden="true">→</li>':""}<li${x[2]?' class="ok"':""}>${x[2]?"✓ ":""}${x[0]}${x[1]?`<span>${x[1]}</span>`:""}</li>`).join("")}</ol><button type="button" class="cq-open" id="cqStart">${lab}</button></div>`}
 
 function showIssue(it,mode,stage,hm){
   if(window._vio){window._vio.disconnect();window._vio=null}window.vUpd=null;if(window._cqClose)window._cqClose(true);
@@ -713,7 +711,7 @@ function showIssue(it,mode,stage,hm){
   const sec=(title,body,cls,o)=>{o=o||{};const id="v"+(n+1);reg.push({id,label:o.l||title,stage:cs,done:o.done||null,modal:o.modal||null});
     if(o.modal){n++;return""}
     return `<section class="vit${cls?" "+cls:""}" id="${id}"><div class="vn" aria-hidden="true">${N()}</div><div class="vb"><h3>${title}</h3>${body}</div></section>`};
-  const stg=(num,name,body)=>body?`<section class="vst"><div class="vsh"><b>${num}</b><h2>${name}</h2><span id="vss${num}"></span></div>${body}</section>`:"";
+  const stg=(num,name,body)=>body?`<section class="vst"><div class="vsh"><b>${num}</b><h2>${name}</h2></div>${body}</section>`:"";
   let s1="",s2="",s3="";
   const quizDone=()=>{const qs=(window._vAll||[]).filter(q=>q.k!=null);return qs.length>0&&qs.every(q=>st.qa&&st.qa[q.k]!=null)};
   const all=(deep?(it.quiz||[]).map((q,k)=>({...q,k})):lightQuiz(it)).map(q=>({...q,from:null}));
@@ -794,7 +792,6 @@ function showIssue(it,mode,stage,hm){
     const ok=reg.map((r,i)=>i!==cur&&(r.el?(i<cur||isDone(r)):r.stage<stage-1?(r.done?isDone(r):true):isDone(r)));
     document.querySelectorAll(".vsteps a[data-go]").forEach(a=>{const i=reg.findIndex(r=>r.id===a.dataset.go);a.className=i===cur?"now":ok[i]?"ok":"";if(i===cur)a.setAttribute("aria-current","step");else a.removeAttribute("aria-current")});
     GN.forEach(g=>{const rs=reg.map((r,i)=>({r,i})).filter(x=>x.r.stage===g[0]-1),k=rs.filter(x=>ok[x.i]).length,has=rs.some(x=>x.i===cur);
-      const sp=document.getElementById("vss"+g[0]);if(sp)sp.textContent=k===rs.length?"모두 봤어요":`${rs.length}개 중 ${k}개 봤어요`;
       const pv=document.querySelector(`#vprog [data-s="${g[0]}"]`);if(pv)pv.className=k===rs.length?"y":(k>0||has)?"h":"";
       const dn=rs.every(x=>x.r.done?isDone(x.r):true)&&(rs.some(x=>x.r.done)||g[0]<stage);
       const tb=document.querySelector(`.stp a[data-g="${g[0]}"]`);if(tb){tb.classList.toggle("dn",dn);const ic=tb.querySelector("i");if(ic)ic.textContent=dn?"✓":g[0]}})};
