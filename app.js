@@ -767,7 +767,8 @@ function showIssue(it,mode,stage,hm){
   let h=stg(stage,CQ_STAGE[stage],bodies[stage]);
   const ai=avail.indexOf(stage);
   if(ai<avail.length-1){const pg=ai>0?avail[ai-1]:0,ng=avail[ai+1];
-    h+=`<nav class="stp-nx${pg?"":" one"}" aria-label="단계 이동">${pg?`<a class="pp" href="${esc(hf(pg))}">← 이전 단계</a>`:""}<a class="np" href="${esc(hf(ng))}">다음 단계: ${CQ_STAGE[ng]} →</a></nav>`}
+    const nSec=reg.filter(r=>r.stage===stage-1).length;
+    h+=`<nav class="stp-nx" aria-label="단계 이동"><span class="dn"><i aria-hidden="true">✓</i>${CQ_STAGE[stage]}를 다 봤어요${nSec?` <em>${nSec}칸</em>`:""}</span><span class="bt">${pg?`<a class="pv" href="${esc(hf(pg))}">← 이전 단계</a>`:""}<a class="np" href="${esc(hf(ng))}">${CQ_STAGE[ng]} →</a></span></nav>`}
   else{
     if(!deep&&(it.chain||it.role))h+=`<p class="vhint">더 파고들고 싶으면 위에서 <a href="#i-${esc(it.id)}-deep${stage>1?"/"+stage:""}">깊게 보기</a>로 바꿔보세요. 흐름 잇기, 실전 상황, 직접 설명이 더해져요.</p>`;
     const c1=prevI?`<a href="#i-${esc(prevI.id)}"><small>이전 이슈</small>← ${esc(cut(prevI.title))}</a>`:nx?`<a href="${lst}"><small>목록</small>← ${esc(lstT)}</a>`:"";
