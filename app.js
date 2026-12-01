@@ -480,11 +480,10 @@ function showList(d){
     const grp={};dueArr.forEach(it=>{const s=load(it.id),n=Math.max(1,Math.round((sod(Date.now())-sod(s.doneAt||s.t||Date.now()))/DAY));grp[n]=(grp[n]||0)+1});
     const gl=Object.keys(grp).map(Number).sort((x,y)=>x-y).map(n=>`${n}일 전 ${grp[n]}개`).join(" · ");
     box=`<section class="hbox"><h3>${wkShow?"이번 주 큰 그림":"오늘의 복습"}</h3>${wkShow?`<a href="#w-${esc(wk.id)}">${shortDate(wk.start)}~${shortDate(wk.end)}<span>${esc(wk.title)}</span></a>`:""}${due?`<a href="#review">오늘 복습할 이슈 ${due}개<span>${gl}</span></a>`:""}</section>`}
-  const hs=["light","deep"].map(k=>`${MODE[k].label} ${MODE[k].time.replace("약 ","")}`).join(", ");
   const flist=["",...FIELD_LIST()];
-  const filt=`<div class="hhead"><span class="hsum">이슈 ${all.length}개 · ${hs}</span><div class="areaf"><button type="button" class="areab${job?" on":""}" id="areaB" aria-expanded="false" aria-haspopup="true" aria-controls="areaM">분야별 보기${job?` · <b>${esc(job)}</b>`:""} <span class="caret" aria-hidden="true">▾</span></button><div class="aream" id="areaM" hidden role="menu" aria-label="분야 고르기">${flist.map(j=>`<button type="button" role="menuitemradio" aria-checked="${j===job}" data-job="${esc(j)}" class="${j===job?"on":""}"><span>${j||"전체"}</span>${j===job?'<i aria-hidden="true">✓</i>':""}</button>`).join("")}</div></div></div>`;
+  const filt=`<div class="hhead"><span class="hsum">이슈 ${all.length}개</span><div class="areaf"><button type="button" class="areab${job?" on":""}" id="areaB" aria-expanded="false" aria-haspopup="true" aria-controls="areaM">분야별 보기${job?` · <b>${esc(job)}</b>`:""} <span class="caret" aria-hidden="true">▾</span></button><div class="aream" id="areaM" hidden role="menu" aria-label="분야 고르기">${flist.map(j=>`<button type="button" role="menuitemradio" aria-checked="${j===job}" data-job="${esc(j)}" class="${j===job?"on":""}"><span>${j||"전체"}</span>${j===job?'<i aria-hidden="true">✓</i>':""}</button>`).join("")}</div></div></div>`;
   const rows=list.length?list.map(it=>cardHTML(it,all.indexOf(it)+1)).join(""):`<p class="empty">이날은 "${esc(job)}" 분야의 이슈가 없어요. 다른 분야나 전체를 골라보세요.</p>`;
-  $("#main").innerHTML=`<div class="hm"><div class="hmain">${bar}${filt}<div class="ilist">${rows}</div><p class="hnote">퀴즈를 모두 풀면 완료로 표시되고, 1일·3일·7일·14일·30일 뒤에 복습으로 다시 나와요. 로그인하면 기록이 계정에 저장돼요.</p></div><aside class="haside" aria-label="내 학습 기록">${rec}${box}${favNewsHTML()}</aside></div>`;
+  $("#main").innerHTML=`<div class="hm"><div class="hmain">${bar}${filt}<div class="ilist">${rows}</div></div><aside class="haside" aria-label="내 학습 기록">${rec}${box}${favNewsHTML()}</aside></div>`;
   const dayInfo=k=>{const l=byDate(k);return{n:l.length,done:l.filter(i=>status(i)==="done").length}};
   const monthDays=k=>dates.filter(x=>x.startsWith(k)).length;
   dcalYV=false;
@@ -727,7 +726,7 @@ function showIssue(it,mode,stage,hm){
    const cards=names.map(nm=>tl.find(x=>x.t===nm)).filter(Boolean);
    if(cards.length)s1+=sec("필수 용어",`<div class="pre">${cards.map(x=>`<div class="pre-c"><b>${esc(x.t)}</b><p>${esc(x.d)}</p>${hasL(x.t)?`<a href="#l-${encodeURIComponent(x.t)}">기본 뜻 알기 →</a>`:""}</div>`).join("")}</div>`)}
   if(it.comic&&it.comic.panels&&window.comicHTML)s1+=sec("네 컷으로 보기",comicHTML(it.comic),"",{l:"네 컷"});
-  if(it.points)s1+=sec("핵심 정리",`<ul class="points">${it.points.map(p=>`<li><span>${hl(p,it,used)}</span></li>`).join("")}</ul>${it.terms?`<p class="small" style="margin:0">밑줄 친 용어를 누르면 뜻이 나와요.</p>`:""}`);
+  if(it.points)s1+=sec("핵심 정리",`<ul class="points">${it.points.map(p=>`<li><span>${hl(p,it,used)}</span></li>`).join("")}</ul>`);
   cs=1;
   if(it.figs&&it.figs.length)s2+=sec("그림으로 보기",(deep?it.figs:it.figs.slice(0,1)).map(f=>`<div class="figx">${figHTML(f)}${f.look?`<p class="look"><span aria-hidden="true">→</span>${hl(f.look,it,used)}</p>`:""}</div>`).join(""));
   if(deep&&it.gauge)s2+=sec("핵심 숫자",`<p class="q">${esc(it.gauge.q)}</p>
@@ -777,7 +776,7 @@ function showIssue(it,mode,stage,hm){
   const GN=avail.map(g=>[g,CQ_STAGE[g]]);
   const side=`<nav class="vsteps" aria-label="학습 순서"><h5>학습 순서</h5>${GN.map(g=>`<div class="g">${g[0]} ${g[1]}</div>`+reg.filter(r=>r.stage===g[0]-1).map(r=>`<a href="${esc(location.hash||"#")}" data-go="${r.id}">${esc(r.label)}</a>`).join("")).join("")}</nav>${it.summary?`<div class="vone"><h5>한 줄로</h5>${esc(it.summary)}</div>`:""}`;
   $("#head").innerHTML="";
-  $("#main").innerHTML=`<div class="iss"><div class="imain">${head}${h}</div><aside class="iside">${side}</aside></div>`;
+  $("#main").innerHTML=`<div class="iss"><div class="imain">${head}${h}</div></div>`;
   const vp=$("#vprog");if(vp){vp.style.gridTemplateColumns=`repeat(${GN.length},1fr)`;vp.innerHTML=GN.map(g=>`<div data-s="${g[0]}">${g[0]} ${g[1]}</div>`).join("");
     vp.querySelectorAll("div").forEach(d=>d.onclick=()=>{const g=+d.dataset.s;if(g!==stage)location.hash=hf(g)})}
   wire(it,st,mode,all,ctx);
@@ -1082,9 +1081,8 @@ function showThreads(){
 }
 function showThread(id){
   const t=THREADS.find(x=>x.id===id);if(!t)return showThreads();
-  $("#head").innerHTML=brand()+back("#threads","이슈 이어보기")+`<h1>${esc(t.name)}</h1><p class="meta" style="margin:0">이슈 ${t.issues.length}개 · ${shortDate(t.issues[0].date)}부터</p>`;
-  $("#main").innerHTML=`<ol class="tl">${t.issues.map(it=>{const s=status(it);return `<li><span class="tld">${fmtDate(it.date)}</span><a href="#i-${esc(it.id)}">${esc(it.title)}</a>${it.p0?`<p>${esc(it.p0)}</p>`:""}${s==="done"?'<span class="small ok">완료</span>':""}</li>`}).join("")}</ol>
-    <p class="small">위에서 아래로 시간 순서예요. 새 소식이 올라오면 아래에 이어 붙어요.</p>`;
+  $("#head").innerHTML=brand()+back("#threads","이슈 이어보기")+`<h1>${esc(t.name)}</h1>`;
+  $("#main").innerHTML=`<ol class="tl">${t.issues.slice().reverse().map(it=>{const s=status(it);return `<li><span class="tld">${fmtDate(it.date)}</span><a href="#i-${esc(it.id)}">${esc(it.title)}</a>${it.p0?`<p>${esc(it.p0)}</p>`:""}${s==="done"?'<span class="small ok">완료</span>':""}</li>`}).join("")}</ol>`;
 }
 
 /* 주간 큰 그림 */
