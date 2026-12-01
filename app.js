@@ -959,12 +959,12 @@ let openUnit=null;
 function showBasics(){
   const path=basicPath(),nodes=path.filter(x=>x.it),done=nodes.filter(x=>x.done).length,cur=nodes.find(x=>x.state==="cur");
   const pct=nodes.length?Math.round(done/nodes.length*100):0;
-  $("#head").innerHTML=`<h1>기초 다지기</h1><p class="meta">오늘 뉴스의 배경이 되는 큰 흐름을 한 칸씩 익혀요. 흐름마다 첫 칸은 바로 열려 있고, 흐름 안에서는 앞 칸을 끝내면 다음 칸이 열려요.</p>`;
+  $("#head").innerHTML=`<h1>기초 다지기</h1>`;
   const units=BASICS.map((b,u)=>({b,u,items:path.filter(x=>x.it&&x.u===u)}));
   const curU=cur?cur.u:-1;if(openUnit===null)openUnit=curU;
   const ring=(d,n,col)=>{const r=17,c=2*Math.PI*r,f=n?d/n:0;return `<svg class="bring" viewBox="0 0 44 44" aria-hidden="true"><circle cx="22" cy="22" r="${r}" fill="none" stroke="var(--line)" stroke-width="4"/><circle cx="22" cy="22" r="${r}" fill="none" style="stroke:${col}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${c*f} ${c}" transform="rotate(-90 22 22)"/></svg>`};
   let h=`<div class="bhero"><div class="bhero-l" aria-label="기초 다지기 진도 ${done}/${nodes.length}칸"><div class="bhero-n"><b>${pct}</b>%</div><div class="bhero-bar"><i style="width:${pct}%"></i></div></div>
-    ${cur?`<a class="bhero-r" href="#i-${esc(cur.it.id)}"><span class="bhero-txt"><span class="bhero-k">${done?"이어서 할 칸":"첫 칸"} · ${cur.u+1}단계 ${esc(cur.unit.name)}</span><b>${esc(cur.it.title)}</b></span><span class="bhero-go">${done?"이어서 하기":"시작하기"} →</span></a>`:`<div class="bhero-r none"><b>${nodes.length?"열린 칸을 모두 끝냈어요":"기초 칸을 채우는 중이에요"}</b><span class="bhero-k">새 칸은 채워지는 대로 열려요.</span></div>`}</div>`;
+    ${cur?`<a class="bhero-r" href="#i-${esc(cur.it.id)}"><span class="bhero-txt"><b>${esc(cur.it.title)}</b></span><span class="bhero-go">${done?"이어서 하기":"시작하기"} →</span></a>`:`<div class="bhero-r none"><b>${nodes.length?"열린 칸을 모두 끝냈어요":"기초 칸을 채우는 중이에요"}</b><span class="bhero-k">새 칸은 채워지는 대로 열려요.</span></div>`}</div>`;
   h+=`<div class="blist2">`;
   for(const {b,u,items} of units){const col=UCOL[u%UCOL.length],d=items.filter(x=>x.done).length,n=items.length;
     const ust=!n?"wait":d===n?"done":u===curU?"cur":"todo";const uc=items.find(x=>x.state==="cur");const open=n&&openUnit===u;
