@@ -698,7 +698,7 @@ function cqTop(c){const {it,st,all,steps}=c;if(!steps.length)return"";
   if(has("write")){const w=[[it.role,st.role],[it.interview,st.iv]].filter(x=>x[0]),k=w.filter(x=>x[1]&&x[1].trim()).length;items.push(["써보기",k?k+" / "+w.length:w.length+"개",k>=w.length])}
   const allDone=steps.every((s,i)=>s.k==="write"||cqStepDone(c,i));
   const lab=allDone?"다시 보기 →":cqTouched(c)?"이어서 풀기 →":"시작하기 →";
-  return `<div class="cq-line"><ol>${items.map((x,i)=>`${i?'<li class="ar" aria-hidden="true">→</li>':""}<li${x[2]?' class="ok"':""}>${x[2]?"✓ ":""}${x[0]}${x[1]?`<span>${x[1]}</span>`:""}</li>`).join("")}</ol><button type="button" class="cq-open" id="cqStart">${lab}</button></div>`}
+  return `<div class="cq-line"><ol>${items.map((x,i)=>`${i?'<li class="ar" aria-hidden="true">→</li>':""}<li${x[2]?' class="ok"':""}>${x[2]?"✓ ":""}${x[0]}<span>${x[1]||"&nbsp;"}</span></li>`).join("")}</ol><button type="button" class="cq-open" id="cqStart">${lab}</button></div>`}
 
 function showIssue(it,mode,stage,hm){
   if(window._vio){window._vio.disconnect();window._vio=null}window.vUpd=null;if(window._cqClose)window._cqClose(true);
