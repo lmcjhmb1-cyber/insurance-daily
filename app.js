@@ -757,7 +757,7 @@ function showIssue(it,mode,stage,hm){
   const tabs=`<nav class="stp" aria-label="학습 단계">${avail.map(g=>`<a href="${esc(hf(g))}" data-g="${g}" class="${g===stage?"on":""}"${g===stage?' aria-current="step"':""}><i>${g}</i><span>${CQ_STAGE[g]}</span><em>${reg.filter(r=>r.stage===g-1).length}칸</em></a>`).join("")}</nav>`;
   const head=(bs?back(`#b-${bs.id}`,`기초 다지기 · ${esc(bs.name)}`):back(`#d-${it.date}`,`${shortDate(it.date)} 이슈 목록`))+`
     <div class="vcat"><span>${bs?"기초 다지기 · ":k0>=0?String(k0+1).padStart(2,"0")+" · ":""}${esc(it.tag||"보험 이슈")}</span>${it.jobs&&it.jobs.length?`<span class="jobs">${it.jobs.map(j=>`<span>${esc(j)}</span>`).join("")}</span>`:""}</div><h1 data-t="${esc(it.title)}">${esc(it.title)}</h1>
-    <div class="vmeta"><div class="vcos">${cos.length?`이 이슈의 회사 ${cos.map(n=>`<a href="#c-${encodeURIComponent(n)}">${esc(n)}</a>`).join(" · ")}`:fmtDate(it.date)}</div>${modeSeg}</div>${avail.length>1?tabs:""}`;
+    <div class="vmeta"><div class="vcos"></div>${modeSeg}</div>${avail.length>1?tabs:""}`;
   const prevI=k0>0?sib[k0-1]:null,nx=k0>=0?sib[k0+1]:null;
   const lst=bs?"#b-"+bs.id:"#d-"+it.date,lstT=bs?"기초 다지기":shortDate(it.date)+" 이슈 목록";
   const cut=t=>t.length>30?t.slice(0,30)+"…":t;
