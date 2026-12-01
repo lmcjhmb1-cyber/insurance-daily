@@ -746,9 +746,9 @@ function showIssue(it,mode,stage,hm){
   if(deep&&it.interview)s3+=sec("직접 설명","","",{l:"직접 설명",done:()=>!!(st.iv&&st.iv.trim()),modal:"interview"});
   if(steps.some(s=>s.k==="match"))s3+=sec("용어 맞히기","","",{l:"용어 맞히기",done:()=>!!st.mt,modal:"match"});
   if(all.length)s3+=sec("확인 퀴즈","","",{l:"확인 퀴즈",done:quizDone,modal:"quiz"});
-  if(it.terms)s3+=sec("용어 모음",`<div class="vterms">${it.terms.map(x=>`<details><summary>${esc(x.t)}</summary><p>${esc(x.d)}</p></details>`).join("")}</div><a class="more" href="#terms">용어 사전 전체 보기 →</a>`);
+  if(it.terms)s3+=sec("용어 모음",`<div class="vterms">${it.terms.map(x=>`<p><b>${esc(x.t)}</b>${esc(x.d)}</p>`).join("")}</div><a class="more" href="#terms">용어 사전 전체 보기 →</a>`);
   if(it.thread){const th=THREADS.find(t=>t.id===it.thread.id);const others=th?th.issues.filter(x=>x.id!==it.id).slice(-3).reverse():[];
-    s3+=sec("이어 보기 · "+esc(it.thread.name),others.length?`<div class="vmore">${others.map(x=>`<a href="#i-${esc(x.id)}"><span>${shortDate(x.date)}</span><em>${esc(x.title)}${status(x)==="done"?" · 완료":""}</em></a>`).join("")}<a class="all" href="#t-${esc(it.thread.id)}">${esc(it.thread.name)} 흐름 전체 보기 · ${th.issues.length}개 →</a></div>`:`<p class="small" style="margin:0">이 흐름의 첫 이슈예요. 이어지는 소식이 올라오면 여기에 연결돼요.</p>`,"",{l:"이어 보기"})}
+    s3+=sec("이어 보기",others.length?`<div class="vmore"><div class="vmh"><div><small>이 이슈가 속한 흐름</small><b>${esc(it.thread.name)}</b></div><a class="all" href="#t-${esc(it.thread.id)}">${th.issues.length}개 전체 보기 →</a></div>${others.map(x=>`<a class="r" href="#i-${esc(x.id)}"><span>${shortDate(x.date)}</span><em>${esc(x.title)}</em>${status(x)==="done"?`<small>완료</small>`:""}<i aria-hidden="true">→</i></a>`).join("")}</div>`:`<p class="small" style="margin:0">이 흐름의 첫 이슈예요. 이어지는 소식이 올라오면 여기에 연결돼요.</p>`,"",{l:"이어 보기"})}
   /* 단계 정하기 */
   const avail=[1,2,3].filter(g=>reg.some(r=>r.stage===g-1));
   if(!avail.includes(stage))stage=avail[0]||1;
