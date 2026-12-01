@@ -109,13 +109,18 @@ function back(href,label){
   if(trail.length>=2){const p=trail[trail.length-2];return `<a class="back" href="${p.h||"#"}" data-back="1">← ${esc(backLabel(p.t))}</a>`}
   return `<a class="back" href="${href}">← ${label}</a>`}
 document.addEventListener("click",e=>{const a=e.target.closest("a[data-back]");if(a&&trail.length>=2){e.preventDefault();history.back()}});
+/* 같은 이슈 안에서 단계(…/2, …/3)만 옮길 때는 브라우저 기록을 쌓지 않고 바꿔요 */
+document.addEventListener("click",e=>{const a=e.target.closest('a[href^="#i-"]');if(!a||e.defaultPrevented||e.ctrlKey||e.metaKey||e.shiftKey)return;
+  const base=x=>decodeURIComponent(x).replace(/\/[123]$/,"").replace(/-(light|deep)$/,""),to=a.getAttribute("href"),cur=location.hash;
+  if(/^#i-/.test(cur)&&base(to)===base(cur)&&to!==cur){e.preventDefault();location.replace(location.href.split("#")[0]+to)}});
 
 /* 화면마다 먼저 받아야 할 데이터: 이슈 상세(날짜별), 용어 학습, 회사 정보 */
 const userDates=()=>[...new Set(issues.filter(it=>{const s=load(it.id);return (s.qa&&Object.keys(s.qa).length)||(s.role&&s.role.trim())||(s.iv&&s.iv.trim())}).map(i=>i.date))];
 const ivDates=name=>coIssues(name).filter(i=>i.hi).map(i=>i.date);
-function issueOfHash(h){let rest=h.slice(2),mode=null;
+function issueOfHash(h){let rest=h.slice(2),mode=null,stage=1;
+  const sm=rest.match(/\/([123])$/);if(sm){stage=+sm[1];rest=rest.slice(0,-2)}
   for(const m of ["light","deep"])if(rest.endsWith("-"+m)){mode=m;rest=rest.slice(0,-m.length-1)}
-  return {it:BYID.get(rest),mode}}
+  return {it:BYID.get(rest),mode,stage}}
 function needsFor(h){
   if(h==="me"||h==="notes")return {dates:userDates()};
   if(h==="settings")return null;
@@ -160,8 +165,8 @@ function dispatch(h){
   if(h==="search"){history.replaceState(null,"","#");showList(dates[0]);openSearch();return}
   if(h==="league")return showLeague();
   if(h.startsWith("i-")){
-    const {it,mode}=issueOfHash(h);
-    if(it){const st=load(it.id);if(mode&&st.mode!==mode){st.mode=mode;save(it.id,st)}return showIssue(it,mode||defMode())}
+    const {it,mode,stage}=issueOfHash(h);
+    if(it){const st=load(it.id);if(mode&&st.mode!==mode){st.mode=mode;save(it.id,st)}return showIssue(it,mode||defMode(),stage,mode)}
   }
   const d=h.startsWith("d-")&&dates.includes(h.slice(2))?h.slice(2):dates[0];
   showList(d);
@@ -169,11 +174,15 @@ function dispatch(h){
 function track(){
   const h=location.hash||"#";
   if(trail.length&&trail[trail.length-1].h===h)return null;
+  /* 같은 이슈의 단계만 바뀌면(…/2, …/3) 새 기록을 쌓지 않고 지금 기록을 바꿔요. 그래야 '← 목록'이 목록으로 가요 */
+  const base=x=>x.replace(/\/[123]$/,"").replace(/-(light|deep)$/,"");
+  if(trail.length&&/^#i-/.test(h)&&base(trail[trail.length-1].h)===base(h)){trail[trail.length-1].h=h;return null}
   if(trail.length>=2&&trail[trail.length-2].h===h){trail.pop();return trail[trail.length-1]}
   trail.push({h,t:"",y:0});if(trail.length>50)trail.shift();return null;
 }
 function afterRender(){const top=trail[trail.length-1];const t=document.querySelector("#head h1,#main h1");if(top&&t)top.t=t.dataset.t||t.textContent}
 window.addEventListener("hashchange",()=>{
+  if(window._cqClose)window._cqClose(true);
   const prevTop=trail[trail.length-1];if(prevTop)prevTop.y=window.scrollY;
   const back=track(),fin=()=>{afterRender();window.scrollTo(0,back?back.y:0)};
   const p=route();if(p)p.then(r=>{if(r)fin()});else fin();
@@ -618,7 +627,7 @@ function wireOrder(it,st){
     box.querySelector(".ord").onclick=e=>{const b=e.target.closest("button");if(!b||b.disabled)return;const c=+b.dataset.c;
       if(c===next){b.remove();flowStep(C,next,ch[next],false,false);next++;
         if(next===ch.length){full();box.innerHTML=`<p class="small" style="margin:0"><span class="ok">${miss?`완성했어요. 헷갈린 고리가 ${miss}번 있었어요.`:"한 번에 맞혔어요!"}</span> <button class="lnk" id="ordRe">다시 해보기</button></p>`;
-          st.ch=1;save(it.id,st);addXP(`c:${it.id}`,miss?8:15,"순서 맞추기");$("#ordRe").onclick=start;window.vUpd&&window.vUpd()}
+          st.ch=1;save(it.id,st);addXP(`c:${it.id}`,miss?8:15,"순서 맞추기");$("#ordRe").onclick=start;window.vUpd&&window.vUpd();window.cqRefresh&&window.cqRefresh()}
         else $("#ordMsg").innerHTML=`좋아요! <b>${next+1}번 고리</b>는 무엇일까요?`}
       else{miss++;b.classList.remove("shake");void b.offsetWidth;b.classList.add("shake");b.addEventListener("animationend",()=>b.classList.remove("shake"),{once:true});$("#ordMsg").innerHTML=`<span class="no">그 고리는 아직이에요.</span> 바로 앞 고리의 결과로 이어지는 걸 찾아보세요.`}}};
   if(st.ch){full();box.innerHTML=`<p class="small" style="margin:0"><span class="ok">순서 맞추기를 끝냈어요.</span> <button class="lnk" id="ordRe">다시 해보기</button></p>`;$("#ordRe").onclick=start}
@@ -637,7 +646,7 @@ function wireMatch(it,st){
         ${got.length?`<ul class="mq-got">${got.map(i=>`<li><b>${esc(ts[i].t)}</b><span>${esc(ts[i].d)}</span></li>`).join("")}</ul>`:""}`;
       box.querySelector(".mq-opts").onclick=e=>{const b=e.target.closest("button");if(!b||b.disabled)return;const o=+b.dataset.o;
         if(o===cur){b.classList.add("ok-m");got.push(o);k++;
-          if(k>=ts.length){setTimeout(()=>{box.innerHTML=`<p class="small" style="margin:0 0 10px"><span class="ok">${miss?`다 맞췄어요. ${miss}번 헷갈렸어요.`:"한 번에 다 맞췄어요!"}</span> <button class="lnk" id="mRe">다시 해보기</button></p><ul class="mq-got">${ts.map(x=>`<li><b>${esc(x.t)}</b><span>${esc(x.d)}</span></li>`).join("")}</ul>`;st.mt=1;save(it.id,st);addXP(`m:${it.id}`,miss?8:15);$("#mRe").onclick=start;window.vUpd&&window.vUpd()},350)}
+          if(k>=ts.length){setTimeout(()=>{box.innerHTML=`<p class="small" style="margin:0 0 10px"><span class="ok">${miss?`다 맞췄어요. ${miss}번 헷갈렸어요.`:"한 번에 다 맞췄어요!"}</span> <button class="lnk" id="mRe">다시 해보기</button></p><ul class="mq-got">${ts.map(x=>`<li><b>${esc(x.t)}</b><span>${esc(x.d)}</span></li>`).join("")}</ul>`;st.mt=1;save(it.id,st);addXP(`m:${it.id}`,miss?8:15);$("#mRe").onclick=start;window.vUpd&&window.vUpd();window.cqRefresh&&window.cqRefresh()},350)}
           else setTimeout(draw,350)}
         else{miss++;b.classList.remove("shake");void b.offsetWidth;b.classList.add("shake");b.addEventListener("animationend",()=>b.classList.remove("shake"),{once:true});$("#mMsg").innerHTML=`<span class="no">아니에요.</span> "${esc(ts[o].t)}"은(는) 다른 뜻이에요. 다시 골라보세요.`}}};
     draw()};
@@ -667,23 +676,53 @@ const KO="가나다라마바사아";
 function optsHTML(opts,attr){const short=opts.length<=3&&opts.every(o=>String(o).length<=12);
   return `<div class="opts${short?" h":""}"${attr||""}>${opts.map((o,j)=>`<button type="button" class="opt" data-j="${j}"><i aria-hidden="true">${KO[j]||j+1}</i><span>${esc(o)}</span></button>`).join("")}</div>`}
 function markOpts(row,j,a){row.querySelectorAll("button.opt").forEach(b=>{const x=+b.dataset.j;b.classList.remove("right","mine","dim");b.classList.add(x===a?"right":x===j?"mine":"dim")})}
-function showIssue(it,mode){
-  if(window._vio){window._vio.disconnect();window._vio=null}window.vUpd=null;
+const CQ_STAGE={1:"훑어보기",2:"들여다보기",3:"확인하기"};
+/* 확인하기 팝업의 화면 목록과 진행 판단 */
+const quizNeed=all=>all.filter(q=>q.k!=null).map(q=>q.k);
+function cqScreens(it,all,steps){const s=[];steps.forEach((p,si)=>{if(p.k==="quiz")all.forEach((q,i)=>s.push({si,k:"quiz",i}));else if(p.k==="write"){if(it.role)s.push({si,k:"role"});if(it.interview)s.push({si,k:"interview"})}else s.push({si,k:p.k})});return s}
+function cqDone(c,k,i){const st=c.st;
+  if(k==="match")return !!st.mt;
+  if(k==="quiz"){const q=c.all[i];return q.k!=null?!!(st.qa&&st.qa[q.k]!=null):c.ctx.loc[i]!=null}
+  if(k==="chain")return !!st.ch;
+  if(k==="role")return !!(st.role&&st.role.trim());
+  if(k==="interview")return !!(st.iv&&st.iv.trim());
+  return false}
+function cqStepDone(c,si){return c.screens.filter(s=>s.si===si).every(s=>cqDone(c,s.k,s.i))}
+function cqTouched(c){const st=c.st;return !!(st.mt||st.ch||(st.qa&&Object.keys(st.qa).length)||(st.role&&st.role.trim())||(st.iv&&st.iv.trim()))}
+function cqFirstOpen(c){const si=c.steps.findIndex((s,i)=>!cqStepDone(c,i));if(si<0)return 0;const k=c.screens.findIndex(s=>s.si===si&&!cqDone(c,s.k,s.i));return k<0?0:k}
+function cqTop(c){const {it,st,all,steps}=c;if(!steps.length)return"";
+  const has=k=>steps.some(s=>s.k===k),sums=[];
+  if(has("match"))sums.push(["용어 맞히기",st.mt?"완료":`0 / ${matchTerms(it).length}`]);
+  if(has("quiz")){const nd=quizNeed(all);sums.push(["확인 퀴즈",`${nd.filter(k=>st.qa&&st.qa[k]!=null).length} / ${nd.length||all.length}`])}
+  if(has("chain"))sums.push(["흐름 잇기",st.ch?"완성":"아직"]);
+  if(has("write")){const w=[[it.role,st.role],[it.interview,st.iv]].filter(x=>x[0]);sums.push(["써보기",`${w.filter(x=>x[1]&&x[1].trim()).length} / ${w.length}`])}
+  const min=Math.max(1,(has("match")?1:0)+(has("quiz")?Math.ceil(all.length*.5):0)+(has("chain")?2:0)+(has("write")?3:0));
+  const allDone=steps.every((s,i)=>s.k==="write"||cqStepDone(c,i));
+  const lab=allDone?"다시 보기 →":cqTouched(c)?"이어서 하기 →":"확인하기 시작 →";
+  return `<div class="cq-sum" style="--c:${sums.length}">${sums.map(x=>`<div><span>${x[0]}</span><b>${x[1]}</b></div>`).join("")}</div>
+    <div class="cq-start"><div><b>${steps.length}단계 · 약 ${min}분</b><span>${steps.map(s=>esc(s.name)).join(" → ")}</span></div><button type="button" class="cq-open" id="cqStart">${lab}</button></div>`}
+
+function showIssue(it,mode,stage,hm){
+  if(window._vio){window._vio.disconnect();window._vio=null}window.vUpd=null;if(window._cqClose)window._cqClose(true);
   const st=load(it.id);const deep=mode==="deep";const used=new Set();
   const bs=basicOf(it);
   const sib=bs?basicIssues(bs):byDate(it.date);const k0=sib.findIndex(x=>x.id===it.id);
   const cos=coOf(it);
-  const modeSeg=`<div class="vmode" role="group" aria-label="보는 방식">${["light","deep"].map(m=>`<a href="#i-${esc(it.id)}-${m}" class="${mode===m?"on":""}"${mode===m?' aria-current="true"':""} title="${MODE[m].desc}">${MODE[m].label} ${MODE[m].time.replace("약 ","")}</a>`).join("")}</div>`;
-  const head=(bs?back(`#b-${bs.id}`,`기초 다지기 · ${esc(bs.name)}`):back(`#d-${it.date}`,`${shortDate(it.date)} 이슈 목록`))+`
-    <div class="vcat"><span>${bs?"기초 다지기 · ":k0>=0?String(k0+1).padStart(2,"0")+" · ":""}${esc(it.tag||"보험 이슈")}</span>${it.jobs&&it.jobs.length?`<span class="jobs">${it.jobs.map(j=>`<span>${esc(j)}</span>`).join("")}</span>`:""}</div><h1 data-t="${esc(it.title)}">${esc(it.title)}</h1>
-    <div class="vmeta"><div class="vcos">${cos.length?`이 이슈의 회사 ${cos.map(n=>`<a href="#c-${encodeURIComponent(n)}">${esc(n)}</a>`).join(" · ")}`:fmtDate(it.date)}</div>${modeSeg}</div>`;
-  let n=0;const N=()=>String(++n).padStart(2,"0");
   const reg=[];let cs=0;
-  const sec=(title,body,cls,o)=>{o=o||{};const id="v"+(n+1);reg.push({id,label:o.l||title,stage:cs,done:o.done||null});
+  let n=0;const N=()=>String(++n).padStart(2,"0");
+  const sec=(title,body,cls,o)=>{o=o||{};const id="v"+(n+1);reg.push({id,label:o.l||title,stage:cs,done:o.done||null,modal:o.modal||null});
+    if(o.modal){n++;return""}
     return `<section class="vit${cls?" "+cls:""}" id="${id}"><div class="vn" aria-hidden="true">${N()}</div><div class="vb"><h3>${title}</h3>${body}</div></section>`};
   const stg=(num,name,body)=>body?`<section class="vst"><div class="vsh"><b>${num}</b><h2>${name}</h2><span id="vss${num}"></span></div>${body}</section>`:"";
   let s1="",s2="",s3="";
   const quizDone=()=>{const qs=(window._vAll||[]).filter(q=>q.k!=null);return qs.length>0&&qs.every(q=>st.qa&&st.qa[q.k]!=null)};
+  const all=(deep?(it.quiz||[]).map((q,k)=>({...q,k})):lightQuiz(it)).map(q=>({...q,from:null}));
+  window._vAll=all;
+  const steps=[];
+  if(matchTerms(it).length>=3)steps.push({k:"match",name:"용어 맞히기"});
+  if(all.length)steps.push({k:"quiz",name:"확인 퀴즈"});
+  if(deep&&chainOf(it).length>=2)steps.push({k:"chain",name:"흐름 잇기"});
+  if(deep&&(it.role||it.interview))steps.push({k:"write",name:"써보기"});
   if(it.predict)s1+=sec("맞혀보기",`<p class="q">${esc(it.predict.q)}</p>${optsHTML(it.predict.options,' id="pOpts"')}<div id="pOut"></div>`,"predict",{l:"맞혀보기",done:()=>st.pred!=null});
   if(it.brief&&(it.brief.what||it.brief.why||it.brief.so))s1+=sec("세 줄 요약",`<dl class="brief">${[["무슨 일이",it.brief.what],["왜",it.brief.why],["그래서",it.brief.so]].filter(r=>r[1]).map(r=>`<dt>${r[0]}</dt><dd>${hl(r[1],it,used)}</dd>`).join("")}</dl>`,"",{l:"세 줄 요약"});
   {const tl=it.terms||[];const names=(it.pre&&it.pre.length?it.pre:tl.slice(0,2).map(x=>x.t));
@@ -701,49 +740,145 @@ function showIssue(it,mode){
   if(deep&&it.numbers)s2+=sec("핵심 숫자",`<div class="ntiles" style="--c:${Math.min(4,it.numbers.length)}">${it.numbers.map(x=>{const v=String(x.value);return `<div class="nt"><span>${esc(x.label)}</span><b class="${/^\s*\+/.test(v)?"up":/^\s*[−\-–]/.test(v)?"dn":""}">${esc(v)}</b>${x.note?`<em>${esc(x.note)}</em>`:""}</div>`}).join("")}</div>`,"",{l:"핵심 숫자"});
   if(deep&&it.why)s2+=sec("의미 짚기",`<blockquote class="vwhy">${hl(it.why,it,used)}</blockquote>`);
   cs=2;
-  if(deep&&it.chain&&it.chain.length)s3+=sec("흐름 잇기",`${it.chainQ?`<p class="lead">${esc(it.chainQ)}</p>`:""}<p class="small" style="margin:0">뒤섞인 고리를 원인에서 결과 순서로 눌러서 사슬을 완성해보세요.</p><div class="cv" id="chain"></div><div id="ordBox"></div>`,"",{l:"흐름 잇기",done:()=>!!st.ch});
-  if(deep&&it.role)s3+=sec("실전 상황",`${roleQ(it.role.q)}<textarea id="rT" placeholder="생각나는 대로 적어보세요">${esc(st.role||"")}</textarea><div class="err" id="rE"></div>
-    <div class="row"><button class="pri" id="rM">모범 해설과 비교하기</button>${fbBtn("r")}</div><div id="rO"></div><div id="rFO"></div>`,"",{l:"실전 상황",done:()=>!!(st.role&&st.role.trim())});
-  if(deep&&it.interview)s3+=sec("직접 설명",`<p class="q">${esc(it.interview.q)}</p><textarea id="vT" placeholder="친구에게 설명하듯 2~4문장으로">${esc(st.iv||"")}</textarea><div class="err" id="vE"></div>
-    <div class="row"><button class="pri" id="vM">답변 뼈대 보기</button>${fbBtn("v")}</div><div id="vO"></div><div id="vFO"></div>`,"",{l:"직접 설명",done:()=>!!(st.iv&&st.iv.trim())});
-  const all=(deep?(it.quiz||[]).map((q,k)=>({...q,k})):lightQuiz(it)).map(q=>({...q,from:null}));
-  window._vAll=all;
-  if(matchTerms(it).length>=3)s3+=sec("용어 맞히기",`<div id="mBox"></div>`,"",{done:()=>!!st.mt});
-  if(all.length)s3+=sec("확인 퀴즈",
-    all.map((q,i)=>`<div class="qz">${all.length>1?`<div class="qno">문제 ${i+1}</div>`:""}<p class="q">${esc(q.q)}</p>${optsHTML(q.o,` data-q="${i}"`)}<div id="qO${i}"></div></div>`).join(""),"",{done:quizDone});
+  /* 흐름 잇기·실전 상황·직접 설명·용어 맞히기·확인 퀴즈는 팝업 안에서만 그려요. 학습 순서에는 항목으로 남겨요 */
+  if(steps.some(s=>s.k==="chain"))s3+=sec("흐름 잇기","","",{l:"흐름 잇기",done:()=>!!st.ch,modal:"chain"});
+  if(deep&&it.role)s3+=sec("실전 상황","","",{l:"실전 상황",done:()=>!!(st.role&&st.role.trim()),modal:"role"});
+  if(deep&&it.interview)s3+=sec("직접 설명","","",{l:"직접 설명",done:()=>!!(st.iv&&st.iv.trim()),modal:"interview"});
+  if(steps.some(s=>s.k==="match"))s3+=sec("용어 맞히기","","",{l:"용어 맞히기",done:()=>!!st.mt,modal:"match"});
+  if(all.length)s3+=sec("확인 퀴즈","","",{l:"확인 퀴즈",done:quizDone,modal:"quiz"});
   if(it.terms)s3+=sec("용어 모음",`<div class="vterms">${it.terms.map(x=>`<details><summary>${esc(x.t)}</summary><p>${esc(x.d)}</p></details>`).join("")}</div><a class="more" href="#terms">용어 사전 전체 보기 →</a>`);
-  if(it.thread){const th=THREADS.find(t=>t.id===it.thread.id);const others=th?th.issues.filter(x=>x.id!==it.id):[];
-    s3+=sec("이어 보기 · "+esc(it.thread.name),others.length?`<div class="vmore">${others.map(x=>`<a href="#i-${esc(x.id)}"><span>${shortDate(x.date)}</span><em>${esc(x.title)}${status(x)==="done"?" · 완료":""}</em></a>`).join("")}<a class="all" href="#t-${esc(it.thread.id)}">흐름 전체를 시간 순서로 보기 →</a></div>`:`<p class="small" style="margin:0">이 흐름의 첫 이슈예요. 이어지는 소식이 올라오면 여기에 연결돼요.</p>`,"",{l:"이어 보기"})}
-  let h=stg(1,"훑어보기",s1)+stg(2,"들여다보기",s2)+stg(3,"확인하기",s3);
-  if(!deep&&(it.chain||it.role))h+=`<p class="vhint">더 파고들고 싶으면 위에서 <a href="#i-${esc(it.id)}-deep">깊게 보기</a>로 바꿔보세요. 흐름 잇기, 실전 상황, 직접 설명이 더해져요.</p>`;
+  if(it.thread){const th=THREADS.find(t=>t.id===it.thread.id);const others=th?th.issues.filter(x=>x.id!==it.id).slice(-3).reverse():[];
+    s3+=sec("이어 보기 · "+esc(it.thread.name),others.length?`<div class="vmore">${others.map(x=>`<a href="#i-${esc(x.id)}"><span>${shortDate(x.date)}</span><em>${esc(x.title)}${status(x)==="done"?" · 완료":""}</em></a>`).join("")}<a class="all" href="#t-${esc(it.thread.id)}">${esc(it.thread.name)} 흐름 전체 보기 · ${th.issues.length}개 →</a></div>`:`<p class="small" style="margin:0">이 흐름의 첫 이슈예요. 이어지는 소식이 올라오면 여기에 연결돼요.</p>`,"",{l:"이어 보기"})}
+  /* 단계 정하기 */
+  const avail=[1,2,3].filter(g=>reg.some(r=>r.stage===g-1));
+  if(!avail.includes(stage))stage=avail[0]||1;
+  const hf=g=>`#i-${it.id}${hm?"-"+hm:""}${g>1?"/"+g:""}`;
+  const modeSeg=`<div class="vmode" role="group" aria-label="보는 방식">${["light","deep"].map(m=>`<a href="#i-${esc(it.id)}-${m}${stage>1?"/"+stage:""}" class="${mode===m?"on":""}"${mode===m?' aria-current="true"':""} title="${MODE[m].desc}">${MODE[m].label} ${MODE[m].time.replace("약 ","")}</a>`).join("")}</div>`;
+  const tabs=`<nav class="stp" aria-label="학습 단계">${avail.map(g=>`<a href="${esc(hf(g))}" data-g="${g}" class="${g===stage?"on":""}"${g===stage?' aria-current="step"':""}><i>${g}</i><span>${CQ_STAGE[g]}</span><em>${reg.filter(r=>r.stage===g-1).length}칸</em></a>`).join("")}</nav>`;
+  const head=(bs?back(`#b-${bs.id}`,`기초 다지기 · ${esc(bs.name)}`):back(`#d-${it.date}`,`${shortDate(it.date)} 이슈 목록`))+`
+    <div class="vcat"><span>${bs?"기초 다지기 · ":k0>=0?String(k0+1).padStart(2,"0")+" · ":""}${esc(it.tag||"보험 이슈")}</span>${it.jobs&&it.jobs.length?`<span class="jobs">${it.jobs.map(j=>`<span>${esc(j)}</span>`).join("")}</span>`:""}</div><h1 data-t="${esc(it.title)}">${esc(it.title)}</h1>
+    <div class="vmeta"><div class="vcos">${cos.length?`이 이슈의 회사 ${cos.map(n=>`<a href="#c-${encodeURIComponent(n)}">${esc(n)}</a>`).join(" · ")}`:fmtDate(it.date)}</div>${modeSeg}</div>${avail.length>1?tabs:""}`;
   const prevI=k0>0?sib[k0-1]:null,nx=k0>=0?sib[k0+1]:null;
   const lst=bs?"#b-"+bs.id:"#d-"+it.date,lstT=bs?"기초 다지기":shortDate(it.date)+" 이슈 목록";
   const cut=t=>t.length>30?t.slice(0,30)+"…":t;
-  const c1=prevI?`<a href="#i-${esc(prevI.id)}"><small>이전 이슈</small>← ${esc(cut(prevI.title))}</a>`:nx?`<a href="${lst}"><small>목록</small>← ${esc(lstT)}</a>`:"";
-  const c2=nx?`<a href="#i-${esc(nx.id)}"><small>다음 이슈</small>${esc(cut(nx.title))} →</a>`:`<a href="${lst}"><small>목록</small>${esc(lstT)} →</a>`;
-  h+=`<nav class="vend${c1?"":" one"}" aria-label="이전 이슈와 다음 이슈">${c1}${c2}</nav>`;
+  const ctx={loc:{},onPick:null};
+  const c={it,st,mode,all,steps,screens:cqScreens(it,all,steps),ctx,nxHref:nx?"#i-"+nx.id:lst,nxLabel:nx?"다음 이슈로 →":"목록으로 →",after:null};
+  const bodies={1:s1,2:s2,3:(steps.length?`<div id="cqTop">${cqTop(c)}</div>`:"")+s3};
+  let h=stg(stage,CQ_STAGE[stage],bodies[stage]);
+  const ai=avail.indexOf(stage);
+  if(ai<avail.length-1){const pg=ai>0?avail[ai-1]:0,ng=avail[ai+1];
+    h+=`<nav class="stp-nx${pg?"":" one"}" aria-label="단계 이동">${pg?`<a class="pp" href="${esc(hf(pg))}">← 이전 단계</a>`:""}<a class="np" href="${esc(hf(ng))}">다음 단계: ${CQ_STAGE[ng]} →</a></nav>`}
+  else{
+    if(!deep&&(it.chain||it.role))h+=`<p class="vhint">더 파고들고 싶으면 위에서 <a href="#i-${esc(it.id)}-deep${stage>1?"/"+stage:""}">깊게 보기</a>로 바꿔보세요. 흐름 잇기, 실전 상황, 직접 설명이 더해져요.</p>`;
+    const c1=prevI?`<a href="#i-${esc(prevI.id)}"><small>이전 이슈</small>← ${esc(cut(prevI.title))}</a>`:nx?`<a href="${lst}"><small>목록</small>← ${esc(lstT)}</a>`:"";
+    const c2=nx?`<a href="#i-${esc(nx.id)}"><small>다음 이슈</small>${esc(cut(nx.title))} →</a>`:`<a href="${lst}"><small>목록</small>${esc(lstT)} →</a>`;
+    h+=`<nav class="vend${c1?"":" one"}" aria-label="이전 이슈와 다음 이슈">${c1}${c2}</nav>`}
   if(it.sources)h+=`<section class="vsrc">원문 기사: ${it.sources.map(s=>`<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.name)}</a>`).join(" · ")}<br>이 페이지의 해설은 원문을 바탕으로 새로 쓴 학습용 정리예요.</section>`;
   h+=`<details class="report"><summary>내용이 틀렸나요? 알려주세요</summary><textarea id="repT" placeholder="어느 부분이 어떻게 틀렸는지 적어주세요. 개인정보는 적지 마세요." maxlength="1000"></textarea><div class="err" id="repE"></div><div class="row"><button id="repB">보내기</button></div></details>`;
   /* 오른쪽 학습 순서 */
-  const GN=[[1,"훑어보기"],[2,"들여다보기"],[3,"확인하기"]].filter(g=>reg.some(r=>r.stage===g[0]-1));
+  const GN=avail.map(g=>[g,CQ_STAGE[g]]);
   const side=`<nav class="vsteps" aria-label="학습 순서"><h5>학습 순서</h5>${GN.map(g=>`<div class="g">${g[0]} ${g[1]}</div>`+reg.filter(r=>r.stage===g[0]-1).map(r=>`<a href="${esc(location.hash||"#")}" data-go="${r.id}">${esc(r.label)}</a>`).join("")).join("")}</nav>${it.summary?`<div class="vone"><h5>한 줄로</h5>${esc(it.summary)}</div>`:""}`;
   $("#head").innerHTML="";
   $("#main").innerHTML=`<div class="iss"><div class="imain">${head}${h}</div><aside class="iside">${side}</aside></div>`;
-  const vp=$("#vprog");if(vp){vp.style.gridTemplateColumns=`repeat(${GN.length},1fr)`;vp.innerHTML=GN.map(g=>`<div data-s="${g[0]}">${g[0]} ${g[1]}</div>`).join("")}
-  wire(it,st,mode,all);
+  const vp=$("#vprog");if(vp){vp.style.gridTemplateColumns=`repeat(${GN.length},1fr)`;vp.innerHTML=GN.map(g=>`<div data-s="${g[0]}">${g[0]} ${g[1]}</div>`).join("");
+    vp.querySelectorAll("div").forEach(d=>d.onclick=()=>{const g=+d.dataset.s;if(g!==stage)location.hash=hf(g)})}
+  wire(it,st,mode,all,ctx);
   /* 지나간 항목과 지금 보는 항목 표시 */
   reg.forEach(r=>{r.el=document.getElementById(r.id)});
-  const upd=()=>{const vh=innerHeight;let cur=0;reg.forEach((r,i)=>{if(r.el&&r.el.getBoundingClientRect().top<vh*.4)cur=i});
-    if(innerHeight+scrollY>=document.documentElement.scrollHeight-4)cur=reg.length-1;
-    const ok=reg.map((r,i)=>i!==cur&&(i<cur||!!(r.done&&r.done())));
+  const here=reg.map((r,i)=>r.el?i:-1).filter(i=>i>=0);
+  const isDone=r=>!!(r.done&&r.done());
+  const upd=()=>{const vh=innerHeight;let cur=here.length?here[0]:-1;
+    here.forEach(i=>{if(reg[i].el.getBoundingClientRect().top<vh*.4)cur=i});
+    if(here.length&&innerHeight+scrollY>=document.documentElement.scrollHeight-4)cur=here[here.length-1];
+    const ok=reg.map((r,i)=>i!==cur&&(r.el?(i<cur||isDone(r)):r.stage<stage-1?(r.done?isDone(r):true):isDone(r)));
     document.querySelectorAll(".vsteps a[data-go]").forEach(a=>{const i=reg.findIndex(r=>r.id===a.dataset.go);a.className=i===cur?"now":ok[i]?"ok":"";if(i===cur)a.setAttribute("aria-current","step");else a.removeAttribute("aria-current")});
     GN.forEach(g=>{const rs=reg.map((r,i)=>({r,i})).filter(x=>x.r.stage===g[0]-1),k=rs.filter(x=>ok[x.i]).length,has=rs.some(x=>x.i===cur);
       const sp=document.getElementById("vss"+g[0]);if(sp)sp.textContent=k===rs.length?"모두 봤어요":`${rs.length}개 중 ${k}개 봤어요`;
-      const pv=document.querySelector(`#vprog [data-s="${g[0]}"]`);if(pv)pv.className=k===rs.length?"y":(k>0||has)?"h":""})};
+      const pv=document.querySelector(`#vprog [data-s="${g[0]}"]`);if(pv)pv.className=k===rs.length?"y":(k>0||has)?"h":"";
+      const dn=rs.every(x=>x.r.done?isDone(x.r):true)&&(rs.some(x=>x.r.done)||g[0]<stage);
+      const tb=document.querySelector(`.stp a[data-g="${g[0]}"]`);if(tb){tb.classList.toggle("dn",dn);const ic=tb.querySelector("i");if(ic)ic.textContent=dn?"✓":g[0]}})};
   window.vUpd=upd;
   if(window.IntersectionObserver){const io=new IntersectionObserver(upd,{rootMargin:"-40% 0px -59% 0px"});reg.forEach(r=>r.el&&io.observe(r.el));window._vio=io}
-  document.querySelectorAll(".vsteps a[data-go]").forEach(a=>a.onclick=e=>{e.preventDefault();const t=document.getElementById(a.dataset.go);if(t)t.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth",block:"start"})});
+  const reduce=()=>matchMedia("(prefers-reduced-motion:reduce)").matches?"auto":"smooth";
+  const go=r=>{if(r.modal)openCheck(c,r.modal,$("#cqStart"));else{const t=document.getElementById(r.id);if(t)t.scrollIntoView({behavior:reduce(),block:"start"})}};
+  c.after=()=>{const t=$("#cqTop");if(t){t.innerHTML=cqTop(c);bindStart()}upd()};
+  const bindStart=()=>{const b=$("#cqStart");if(b)b.onclick=()=>openCheck(c,null,b)};
+  bindStart();
+  document.querySelectorAll(".vsteps a[data-go]").forEach(a=>a.onclick=e=>{e.preventDefault();const r=reg.find(x=>x.id===a.dataset.go);if(!r)return;
+    if(r.stage===stage-1)go(r);else{window._goSec=r.id;location.hash=hf(r.stage+1)}});
   upd();
+  if(window._goSec){const r=reg.find(x=>x.id===window._goSec);window._goSec=null;if(r&&r.stage===stage-1)setTimeout(()=>go(r),80)}
+}
+
+/* 확인하기 팝업: 한 화면에 한 가지씩 */
+function openCheck(c,startKind,opener){
+  if(window._cqClose)window._cqClose(true);
+  const {it,st,mode,all,steps,screens,ctx}=c;
+  let pos=startKind?Math.max(0,screens.findIndex(s=>s.k===startKind)):cqFirstOpen(c);
+  if(startKind==="quiz"){const q0=screens.findIndex(s=>s.k==="quiz"&&!cqDone(c,"quiz",s.i));if(q0>=0)pos=q0}
+  const prevOverflow=document.body.style.overflow;
+  const ov=document.createElement("div");ov.className="cq-ov";
+  ov.innerHTML=`<div class="cq-win" role="dialog" aria-modal="true" aria-labelledby="cqT" tabindex="-1">
+    <div class="cq-hd"><div><b id="cqT"></b><small id="cqN"></small></div><button type="button" class="cq-x" aria-label="닫기">✕</button></div>
+    <div class="cq-bars" id="cqBars" aria-hidden="true"></div>
+    <div class="cq-body" id="cqB" tabindex="-1"></div>
+    <div class="cq-ft"><button type="button" class="lnk cq-prev" id="cqPrev">← 이전</button><button type="button" class="cq-go" id="cqGo"></button></div></div>`;
+  document.body.appendChild(ov);document.body.style.overflow="hidden";
+  const win=ov.querySelector(".cq-win"),body=$("#cqB");
+  const flush=()=>{const r=$("#rT"),v=$("#vT");let ch=false;if(r&&st.role!==r.value){st.role=r.value;ch=true}if(v&&st.iv!==v.value){st.iv=v.value;ch=true}if(ch)save(it.id,st)};
+  const close=silent=>{flush();ov.remove();document.body.style.overflow=prevOverflow;window._cqClose=null;window.cqRefresh=null;ctx.onPick=null;
+    if(window._cqCel){const f=window._cqCel;window._cqCel=null;setTimeout(f,300)}
+    if(!silent){c.after&&c.after();const b=$("#cqStart")||opener;if(b&&b.focus)b.focus()}};
+  window._cqClose=close;
+  const foot=()=>{const go=$("#cqGo"),pv=$("#cqPrev");if(!go)return;
+    if(pos>=screens.length){pv.hidden=false;pv.textContent="다시 풀기";go.disabled=false;go.className="cq-go on";go.textContent=c.nxLabel;return}
+    const sc=screens[pos],nxs=screens[pos+1];pv.hidden=pos===0;pv.textContent="← 이전";
+    const adv=!nxs?"결과 보기 →":nxs.si!==sc.si?`다음: ${steps[nxs.si].name} →`:sc.k==="quiz"?"다음 문제 →":"다음 →";
+    let on=true,t=adv;
+    if(sc.k==="role"||sc.k==="interview"){const ta=$(sc.k==="role"?"#rT":"#vT"),has=ta&&ta.value.trim();t=has?adv:(nxs?"건너뛰기 →":"건너뛰고 결과 보기 →")}
+    else if(sc.k==="match"){on=!!st.mt;if(!on)t="용어를 모두 맞히면 넘어가요"}
+    else if(sc.k==="quiz"){on=cqDone(c,"quiz",sc.i);if(!on)t="답을 고르면 다음으로 넘어가요"}
+    else if(sc.k==="chain"){on=!!st.ch;if(!on)t="사슬을 완성하면 넘어가요"}
+    go.disabled=!on;go.className="cq-go"+(on?" on":"");go.textContent=t};
+  window.cqRefresh=foot;ctx.onPick=foot;
+  const result=()=>{const has=k=>steps.some(s=>s.k===k),rs=[];
+    if(has("match"))rs.push(["용어 맞히기",st.mt?"완료":"아직"]);
+    if(has("quiz")){const nd=all.filter(q=>q.k!=null);rs.push(["확인 퀴즈",`${nd.filter(q=>st.qa&&st.qa[q.k]===q.a).length} / ${nd.length}개 맞힘`])}
+    if(has("chain"))rs.push(["흐름 잇기",st.ch?"완성":"아직"]);
+    if(has("write")){const w=[[it.role,st.role],[it.interview,st.iv]].filter(x=>x[0]);rs.push(["써보기",`${w.filter(x=>x[1]&&x[1].trim()).length} / ${w.length}`])}
+    let note="";if(st.done){const d=st.rv&&st.rv.n?Math.round((st.rv.n-sod(Date.now()))/DAY):null;note=`<p class="small cq-note">이 이슈를 완료했어요.${d==null?"":d>0?` ${d}일 뒤 복습에 다시 나와요.`:" 오늘 복습에 나와요."}</p>`}
+    return `<div class="cq-end"><p class="cq-big">확인하기를 끝냈어요</p><div class="cq-rs">${rs.map(x=>`<div><span>${x[0]}</span><b>${x[1]}</b></div>`).join("")}</div>${note}</div>`};
+  const render=()=>{flush();
+    const bars=$("#cqBars");
+    if(pos>=screens.length){$("#cqT").textContent="결과";$("#cqN").textContent="모든 단계를 지났어요";bars.innerHTML=steps.map(()=>`<i class="ok"></i>`).join("");body.innerHTML=result();foot();body.scrollTop=0;win.focus();return}
+    const sc=screens[pos],step=steps[sc.si];
+    $("#cqT").textContent=`${sc.si+1} / ${steps.length} · ${step.name}`;
+    $("#cqN").textContent=steps[sc.si+1]?`다음: ${steps[sc.si+1].name}`:"마지막 단계예요";
+    bars.innerHTML=steps.map((s,i)=>`<i class="${i<sc.si?"ok":i===sc.si?"on":""}"></i>`).join("");
+    if(sc.k==="match"){body.innerHTML=`<p class="cq-sub">뜻을 보고 알맞은 용어를 골라요</p><div id="mBox"></div>`;wireMatch(it,st)}
+    else if(sc.k==="quiz"){const q=all[sc.i];
+      body.innerHTML=`<div class="qz"><div class="cq-qn">문제 ${sc.i+1} / ${all.length}</div><p class="q">${esc(q.q)}</p>${optsHTML(q.o,` data-q="${sc.i}"`)}<div id="qO${sc.i}"></div></div>`;wireQuiz(it,st,mode,all,ctx)}
+    else if(sc.k==="chain"){body.innerHTML=`${it.chainQ?`<p class="q">${esc(it.chainQ)}</p>`:""}<p class="small" style="margin:0 0 4px">뒤섞인 고리를 원인에서 결과 순서로 눌러서 사슬을 완성해보세요.</p><div class="cv" id="chain"></div><div id="ordBox"></div>`;wireOrder(it,st)}
+    else if(sc.k==="role"){body.innerHTML=`<p class="cq-sub">실전 상황</p>${roleQ(it.role.q)}<textarea id="rT" placeholder="생각나는 대로 적어보세요">${esc(st.role||"")}</textarea><div class="err" id="rE"></div>
+      <div class="row"><button class="pri" id="rM">모범 해설과 비교하기</button>${fbBtn("r")}</div><div id="rO"></div><div id="rFO"></div>`;wireWrite(it,st)}
+    else if(sc.k==="interview"){body.innerHTML=`<p class="cq-sub">직접 설명</p><p class="q">${esc(it.interview.q)}</p><textarea id="vT" placeholder="친구에게 설명하듯 2~4문장으로">${esc(st.iv||"")}</textarea><div class="err" id="vE"></div>
+      <div class="row"><button class="pri" id="vM">답변 뼈대 보기</button>${fbBtn("v")}</div><div id="vO"></div><div id="vFO"></div>`;wireWrite(it,st)}
+    foot();body.scrollTop=0;win.focus();
+    body.querySelectorAll("textarea").forEach(t=>t.addEventListener("input",foot))};
+  $("#cqGo").onclick=()=>{const go=$("#cqGo");if(go.disabled)return;if(pos>=screens.length){location.hash=c.nxHref;return}pos++;render()};
+  $("#cqPrev").onclick=()=>{if(pos>=screens.length){pos=0}else if(pos>0)pos--;render()};
+  ov.querySelector(".cq-x").onclick=()=>close();
+  ov.addEventListener("click",e=>{if(e.target===ov)close()});
+  ov.addEventListener("keydown",e=>{
+    if(e.key==="Escape"){e.preventDefault();e.stopPropagation();close();return}
+    if(e.key!=="Tab")return;
+    const f=[...ov.querySelectorAll('button,textarea,a[href],input,summary,[tabindex="0"]')].filter(x=>!x.disabled&&!x.hidden&&x.getClientRects().length);
+    if(!f.length){e.preventDefault();return}
+    const a=document.activeElement,i=f.indexOf(a);
+    if(e.shiftKey&&(i<=0)){e.preventDefault();f[f.length-1].focus()}
+    else if(!e.shiftKey&&(i<0||i===f.length-1)){e.preventDefault();f[0].focus()}});
+  render();
+  const first=[...body.querySelectorAll("button:not([disabled])")][0];(first||ov.querySelector(".cq-x")).focus();
 }
 
 function fbBtn(p){return FEEDBACK_URL?`<button id="${p}F">인공지능 피드백 받기</button>`:""}
@@ -768,15 +903,33 @@ function friendLine(it,k,q){
   if(tot<3)return `<p class="small fr">친구들 답이 모이는 중이에요 (${tot}명). 3명 넘게 풀면 정답률이 보여요.</p>`;
   const ok=+(c[q.a]||0);return `<p class="small fr">친구들 ${tot}명 중 <b>${Math.round(ok/tot*100)}%</b>가 정답을 골랐어요.</p>`;
 }
-function wire(it,st,mode,all){
-  const P=$("#pOpts");
-  const pReveal=j=>{markOpts(P,j,it.predict.answer);
-    const right=j===it.predict.answer;$("#pOut").innerHTML=`<div class="reveal"><span class="${right?"ok":"no"}">${right?"예측이 맞았어요. ":"예측과 달라요. "}</span>${esc(it.predict.reveal)}</div>`;window.vUpd&&window.vUpd()};
-  if(P){P.onclick=e=>{const b=e.target.closest("button");if(!b)return;const first=st.pred==null;st.pred=+b.dataset.j;save(it.id,st);pReveal(st.pred);if(first)addXP(`p:${it.id}`,st.pred===it.predict.answer?5:2,st.pred===it.predict.answer?"예측 적중":"예측 참여")};if(st.pred!=null)pReveal(st.pred)}
-  if(it.gauge){const g=it.gauge,r=$("#gR");const f=()=>{const v=+r.value,left=100-v-g.cost;$("#gV").textContent=v+"%";$("#g1").textContent=v+"원";
-      const e=$("#g3");e.textContent=(left>0?"+":"")+left+"원";e.style.color=left<0?"var(--bad)":"var(--good)";
-      $("#gN").textContent=`보험료 100원 기준이에요. ${g.label}과 운영비 비율을 더한 합산비율은 지금 ${v+g.cost}%이고, 100%를 넘으면 보험 영업만으로는 적자예요. ${g.note||""}`};r.oninput=f;f()}
-  wireOrder(it,st);wireMatch(it,st);
+function quizShow(it,all,i,j,row){const q=all[i];markOpts(row,j,q.a);
+  const o=$("#qO"+i);if(o)o.innerHTML=`<div class="reveal"><span class="${j===q.a?"ok":"no"}">${j===q.a?"정답이에요. ":"아쉬워요. 정답은 "+esc(q.o[q.a])+". "}</span>${esc(q.e)}</div>${q.k!=null?friendLine(it,q.k,q):""}`;window.vUpd&&window.vUpd()}
+/* 지금 화면에 그려진 확인 퀴즈 문제에 눌렀을 때 동작을 연결해요 */
+function wireQuiz(it,st,mode,all,ctx){
+  st.qa=st.qa||{};
+  const need=quizNeed(all);
+  document.querySelectorAll("[data-q]").forEach(row=>{const i=+row.dataset.q,q=all[i];
+    if(q.k!=null&&st.qa[q.k]!=null)quizShow(it,all,i,st.qa[q.k],row);
+    else if(q.k==null&&ctx&&ctx.loc[i]!=null)quizShow(it,all,i,ctx.loc[i],row);
+    row.onclick=e=>{const b=e.target.closest("button");if(!b)return;const j=+b.dataset.j;
+      let fresh=false;
+      if(q.k!=null){const first=st.qa[q.k]==null;st.qa[q.k]=j;if(first)addXP(`q:${it.id}:${q.k}`,j===q.a?10:2,j===q.a?"정답":"도전");
+        if(first&&window.Stats&&window.Stats.record(it.id,q.k,j)){const s=statsCache[it.id];if(s){const c=s["q"+q.k]||(s["q"+q.k]={});c[j]=(+c[j]||0)+1}}
+        if(need.every(k=>st.qa[k]!=null)){if(!st.done){st.doneAt=Date.now();st.rv={s:0,n:sod(Date.now())+DAY,c:0};fresh=true}st.done=true;if(st.doneMode!=="deep")st.doneMode=mode}
+        save(it.id,st)}
+      else{if(ctx)ctx.loc[i]=j;if(q.from)addXP(`x:${it.id}:${q.q.slice(0,24)}`,j===q.a?5:1,"지난 이슈 복습")}
+      quizShow(it,all,i,j,row);
+      if(ctx&&ctx.onPick)ctx.onPick(i,j);
+      if(q.k!=null&&need.every(k=>st.qa[k]!=null)){
+        if(fresh)addXP(`d:${it.id}`,20,"이슈 완료");
+        const deepNew=mode==="deep"&&addXP(`dd:${it.id}`,20,"깊게 보기 완료");
+        if(fresh||deepNew){goalBonus();renderShell();const cel=()=>celebrate({title:mode==="deep"?"깊게 보기 완료!":"이슈 완료!",next:nextOf(it)});
+          /* 확인하기 팝업 안에서 끝냈으면 팝업을 닫은 뒤에 축하 창을 띄워요 */
+          if(window._cqClose)window._cqCel=cel;else setTimeout(cel,500)}}}});
+}
+/* 실전 상황·직접 설명 */
+function wireWrite(it,st){
   const persist=(id,key,eid)=>{const t=$(id);if(!t)return;let tm;t.oninput=()=>{$(eid).textContent="";clearTimeout(tm);tm=setTimeout(()=>{st[key]=t.value;save(it.id,st)},400)}};
   persist("#rT","role","#rE");persist("#sT","sum","#sE");persist("#vT","iv","#vE");
   const check=`<p class="small" style="margin:8px 0 0">스스로 점검해보세요. 일시적인 현상인지 구조적인 변화인지 짚었나요? 무엇과 비교한 숫자인지 따져봤나요? 한 시점이 아니라 추세를 봤나요?</p>`;
@@ -786,29 +939,22 @@ function wire(it,st,mode,all){
   if($("#rF"))$("#rF").onclick=()=>{st.role=$("#rT").value;save(it.id,st);askFeedback(it,"role","r")};
   if($("#sF"))$("#sF").onclick=()=>{st.sum=$("#sT").value;save(it.id,st);askFeedback(it,"sum","s")};
   if($("#vF"))$("#vF").onclick=()=>{st.iv=$("#vT").value;save(it.id,st);askFeedback(it,"iv","v")};
+}
+function wire(it,st,mode,all,ctx){
+  const P=$("#pOpts");
+  const pReveal=j=>{markOpts(P,j,it.predict.answer);
+    const right=j===it.predict.answer;$("#pOut").innerHTML=`<div class="reveal"><span class="${right?"ok":"no"}">${right?"예측이 맞았어요. ":"예측과 달라요. "}</span>${esc(it.predict.reveal)}</div>`;window.vUpd&&window.vUpd()};
+  if(P){P.onclick=e=>{const b=e.target.closest("button");if(!b)return;const first=st.pred==null;st.pred=+b.dataset.j;save(it.id,st);pReveal(st.pred);if(first)addXP(`p:${it.id}`,st.pred===it.predict.answer?5:2,st.pred===it.predict.answer?"예측 적중":"예측 참여")};if(st.pred!=null)pReveal(st.pred)}
+  if(it.gauge&&$("#gR")){const g=it.gauge,r=$("#gR");const f=()=>{const v=+r.value,left=100-v-g.cost;$("#gV").textContent=v+"%";$("#g1").textContent=v+"원";
+      const e=$("#g3");e.textContent=(left>0?"+":"")+left+"원";e.style.color=left<0?"var(--bad)":"var(--good)";
+      $("#gN").textContent=`보험료 100원 기준이에요. ${g.label}과 운영비 비율을 더한 합산비율은 지금 ${v+g.cost}%이고, 100%를 넘으면 보험 영업만으로는 적자예요. ${g.note||""}`};r.oninput=f;f()}
   st.qa=st.qa||{};
-  const need=all.filter(q=>q.k!=null).map(q=>q.k);
-  const answer=(i,j,row)=>{const q=all[i];markOpts(row,j,q.a);
-    $("#qO"+i).innerHTML=`<div class="reveal"><span class="${j===q.a?"ok":"no"}">${j===q.a?"정답이에요. ":"아쉬워요. 정답은 "+esc(q.o[q.a])+". "}</span>${esc(q.e)}</div>${q.k!=null?friendLine(it,q.k,q):""}`;window.vUpd&&window.vUpd()};
-  document.querySelectorAll("[data-q]").forEach(row=>{const i=+row.dataset.q,q=all[i];
-    if(q.k!=null&&st.qa[q.k]!=null)answer(i,st.qa[q.k],row);
-    row.onclick=e=>{const b=e.target.closest("button");if(!b)return;const j=+b.dataset.j;
-      let fresh=false;
-      if(q.k!=null){const first=st.qa[q.k]==null;st.qa[q.k]=j;if(first)addXP(`q:${it.id}:${q.k}`,j===q.a?10:2,j===q.a?"정답":"도전");
-        if(first&&window.Stats&&window.Stats.record(it.id,q.k,j)){const s=statsCache[it.id];if(s){const c=s["q"+q.k]||(s["q"+q.k]={});c[j]=(+c[j]||0)+1}}
-        if(need.every(k=>st.qa[k]!=null)){if(!st.done){st.doneAt=Date.now();st.rv={s:0,n:sod(Date.now())+DAY,c:0};fresh=true}st.done=true;if(st.doneMode!=="deep")st.doneMode=mode}
-        save(it.id,st)}
-      else if(q.from)addXP(`x:${it.id}:${q.q.slice(0,24)}`,j===q.a?5:1,"지난 이슈 복습");
-      answer(i,j,row);
-      if(q.k!=null&&need.every(k=>st.qa[k]!=null)){
-        if(fresh)addXP(`d:${it.id}`,20,"이슈 완료");
-        const deepNew=mode==="deep"&&addXP(`dd:${it.id}`,20,"깊게 보기 완료");
-        if(fresh||deepNew){goalBonus();renderShell();setTimeout(()=>celebrate({title:mode==="deep"?"깊게 보기 완료!":"이슈 완료!",next:nextOf(it)}),500)}}}});
-  if(window.Stats&&!statsCache[it.id])window.Stats.get(it.id).then(s=>{statsCache[it.id]=s||{};document.querySelectorAll("[data-q]").forEach(row=>{const i=+row.dataset.q,q=all[i];if(q.k!=null&&st.qa[q.k]!=null)answer(i,st.qa[q.k],row)})}).catch(()=>{});
-  $("#repB").onclick=async()=>{const t=$("#repT").value.trim();if(!t){$("#repE").textContent="어떤 부분이 틀렸는지 적어주세요";return}
+  if(window.Stats&&!statsCache[it.id])window.Stats.get(it.id).then(s=>{statsCache[it.id]=s||{};document.querySelectorAll("[data-q]").forEach(row=>{const i=+row.dataset.q,q=all[i];if(q&&q.k!=null&&st.qa[q.k]!=null)quizShow(it,all,i,st.qa[q.k],row)})}).catch(()=>{});
+  const rb=$("#repB"),rt=$("#repT");
+  if(rb)rb.onclick=async()=>{const t=$("#repT").value.trim();if(!t){$("#repE").textContent="어떤 부분이 틀렸는지 적어주세요";return}
     if(!window.Stats){$("#repE").textContent="지금은 보낼 수 없어요. 잠시 뒤 다시 시도해주세요.";return}
     $("#repB").disabled=true;try{await window.Stats.report(it.id,t);$("#repT").value="";$("#repE").innerHTML=`<span class="ok">보냈어요. 확인해서 고칠게요. 고마워요.</span>`}catch(e){$("#repE").textContent="보내지 못했어요. 잠시 뒤 다시 시도해주세요."}finally{$("#repB").disabled=false}};
-  $("#repT").oninput=()=>{$("#repE").textContent=""};
+  if(rt)rt.oninput=()=>{$("#repE").textContent=""};
 }
 
 /* 기초 다지기 */
