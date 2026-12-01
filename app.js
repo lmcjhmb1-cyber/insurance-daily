@@ -831,7 +831,7 @@ function openCheck(c,startKind,opener){
     if(!silent){c.after&&c.after();const b=$("#cqStart")||opener;if(b&&b.focus)b.focus()}};
   window._cqClose=close;
   const foot=()=>{const go=$("#cqGo"),pv=$("#cqPrev");if(!go)return;
-    if(pos>=screens.length){pv.hidden=false;pv.textContent="다시 풀기";go.disabled=false;go.className="cq-go on";go.textContent=c.nxLabel;return}
+    if(pos>=screens.length){pv.hidden=false;pv.textContent="다시 풀기";go.disabled=false;go.className="cq-go on";go.textContent="닫기";return}
     const sc=screens[pos],nxs=screens[pos+1];pv.hidden=pos===0;pv.textContent="← 이전";
     const adv=!nxs?"결과 보기 →":nxs.si!==sc.si?`다음: ${steps[nxs.si].name} →`:sc.k==="quiz"?"다음 문제 →":"다음 →";
     let on=true,t=adv;
@@ -865,7 +865,7 @@ function openCheck(c,startKind,opener){
       <div class="row"><button class="pri" id="vM">답변 뼈대 보기</button>${fbBtn("v")}</div><div id="vO"></div><div id="vFO"></div>`;wireWrite(it,st)}
     foot();body.scrollTop=0;win.focus();
     body.querySelectorAll("textarea").forEach(t=>t.addEventListener("input",foot))};
-  $("#cqGo").onclick=()=>{const go=$("#cqGo");if(go.disabled)return;if(pos>=screens.length){location.hash=c.nxHref;return}pos++;render()};
+  $("#cqGo").onclick=()=>{const go=$("#cqGo");if(go.disabled)return;if(pos>=screens.length){window._cqClose&&window._cqClose();return}pos++;render()};
   $("#cqPrev").onclick=()=>{if(pos>=screens.length){pos=0}else if(pos>0)pos--;render()};
   ov.querySelector(".cq-x").onclick=()=>close();
   ov.addEventListener("click",e=>{if(e.target===ov)close()});
