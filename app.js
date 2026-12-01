@@ -721,7 +721,7 @@ function showIssue(it,mode,stage,hm){
   if(deep&&chainOf(it).length>=2)steps.push({k:"chain",name:"흐름 잇기"});
   if(deep&&(it.role||it.interview))steps.push({k:"write",name:"써보기"});
   if(it.predict)s1+=sec("맞혀보기",`<p class="q">${esc(it.predict.q)}</p>${optsHTML(it.predict.options,' id="pOpts"')}<div id="pOut"></div>`,"predict",{l:"맞혀보기",done:()=>st.pred!=null});
-  if(it.brief&&(it.brief.what||it.brief.why||it.brief.so))s1+=sec("세 줄 요약",`<dl class="brief">${[["무슨 일이",it.brief.what],["왜",it.brief.why],["그래서",it.brief.so]].filter(r=>r[1]).map(r=>`<dt>${r[0]}</dt><dd>${hl(r[1],it,used)}</dd>`).join("")}</dl>`,"",{l:"세 줄 요약"});
+  if(it.brief&&(it.brief.what||it.brief.why||it.brief.so))s1+=sec("세 줄 요약",`<ol class="brief">${[it.brief.what,it.brief.why,it.brief.so].filter(Boolean).map(t=>`<li><div>${hl(t,it,used)}</div></li>`).join("")}</ol>`,"",{l:"세 줄 요약"});
   {const tl=it.terms||[];const names=(it.pre&&it.pre.length?it.pre:tl.slice(0,2).map(x=>x.t));
    const cards=names.map(nm=>tl.find(x=>x.t===nm)).filter(Boolean);
    if(cards.length)s1+=sec("필수 용어",`<div class="pre">${cards.map(x=>`<div class="pre-c"><b>${esc(x.t)}</b><p>${esc(x.d)}</p>${hasL(x.t)?`<a href="#l-${encodeURIComponent(x.t)}">기본 뜻 알기 →</a>`:""}</div>`).join("")}</div>`)}
