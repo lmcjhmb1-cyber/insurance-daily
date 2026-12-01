@@ -752,7 +752,7 @@ function showIssue(it,mode,stage,hm){
   if(!avail.includes(stage))stage=avail[0]||1;
   const hf=g=>`#i-${it.id}${hm?"-"+hm:""}${g>1?"/"+g:""}`;
   const modeSeg=`<div class="vmode" role="group" aria-label="보는 방식">${["light","deep"].map(m=>`<a href="#i-${esc(it.id)}-${m}${stage>1?"/"+stage:""}" class="${mode===m?"on":""}"${mode===m?' aria-current="true"':""} title="${MODE[m].desc}">${MODE[m].label} ${MODE[m].time.replace("약 ","")}</a>`).join("")}</div>`;
-  const tabs=`<nav class="stp" aria-label="학습 단계">${avail.map(g=>`<a href="${esc(hf(g))}" data-g="${g}" class="${g===stage?"on":""}"${g===stage?' aria-current="step"':""}><i>${g}</i><span>${CQ_STAGE[g]}</span><em>${reg.filter(r=>r.stage===g-1).length}칸</em></a>`).join("")}</nav>`;
+  const tabs=`<nav class="stp" aria-label="학습 단계">${avail.map(g=>`<a href="${esc(hf(g))}" data-g="${g}" class="${g===stage?"on":""}"${g===stage?' aria-current="step"':""}><i>${g}</i><span>${CQ_STAGE[g]}</span></a>`).join("")}</nav>`;
   const head=(bs?back(`#b-${bs.id}`,`기초 다지기 · ${esc(bs.name)}`):back(`#d-${it.date}`,`${shortDate(it.date)} 이슈 목록`))+`
     <div class="vcat"><span>${bs?"기초 다지기 · ":k0>=0?String(k0+1).padStart(2,"0")+" · ":""}${esc(it.tag||"보험 이슈")}</span>${it.jobs&&it.jobs.length?`<span class="jobs">${it.jobs.map(j=>`<span>${esc(j)}</span>`).join("")}</span>`:""}</div><h1 data-t="${esc(it.title)}">${esc(it.title)}</h1>
     <div class="vmeta"><div class="vcos"></div>${modeSeg}</div>${avail.length>1?tabs:""}`;
@@ -765,8 +765,7 @@ function showIssue(it,mode,stage,hm){
   let h=stg(stage,CQ_STAGE[stage],bodies[stage]);
   const ai=avail.indexOf(stage);
   if(ai<avail.length-1){const pg=ai>0?avail[ai-1]:0,ng=avail[ai+1];
-    const nSec=reg.filter(r=>r.stage===stage-1).length;
-    h+=`<nav class="stp-nx" aria-label="단계 이동"><span class="dn"><i aria-hidden="true">✓</i>${CQ_STAGE[stage]}를 다 봤어요${nSec?` <em>${nSec}칸</em>`:""}</span><span class="bt">${pg?`<a class="pv" href="${esc(hf(pg))}">← 이전 단계</a>`:""}<a class="np" href="${esc(hf(ng))}">${CQ_STAGE[ng]} →</a></span></nav>`}
+    h+=`<nav class="stp-nx" aria-label="단계 이동"><span class="dn"><i aria-hidden="true">✓</i>${CQ_STAGE[stage]}를 다 봤어요</span><span class="bt">${pg?`<a class="pv" href="${esc(hf(pg))}">← 이전 단계</a>`:""}<a class="np" href="${esc(hf(ng))}">${CQ_STAGE[ng]} →</a></span></nav>`}
   else{
     if(!deep&&(it.chain||it.role))h+=`<p class="vhint">더 파고들고 싶으면 위에서 <a href="#i-${esc(it.id)}-deep${stage>1?"/"+stage:""}">깊게 보기</a>로 바꿔보세요. 흐름 잇기, 실전 상황, 직접 설명이 더해져요.</p>`;
     const c1=prevI?`<a href="#i-${esc(prevI.id)}"><small>이전 이슈</small>← ${esc(cut(prevI.title))}</a>`:nx?`<a href="${lst}"><small>목록</small>← ${esc(lstT)}</a>`:"";
